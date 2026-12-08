@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Multi-Day Supply Gap</title>
+<meta name="claude:search" content="A five-slide interactive deck on which US power plants are covering new electricity demand. Move between slides with the arrow keys or buttons, switch charts between the PJM and ERCOT grids, and click table cells for detail. Navy and sky-blue slides with serif headlines; a research presentation built on Climate TRACE power-plant data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{ /* layout: navy stage, one light slide card per screen, sideways snap scroller, header counter + footer nav */
+  color-scheme:light;
+  --stage:#eaf2fb; --ink:#14315f; --body:#1a2b4a; --muted:#566989; --paper:#ffffff; --mist:#eef3f8; --line:#d5e1ee;
+  --sky:#1f7ad1; --heat:#d9722e; --teal:#149c8f; --chip:#d3e8f7; --t-sky:#e4f1fd; --t-heat:#fdeee1; --t-teal:#e0f4f1;
+  --display:"Playfair Display",Georgia,"Times New Roman",serif; --text:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box} html,body{height:100%;margin:0}
+body{background:var(--stage);color:var(--body);font:400 17px/1.5 var(--text);display:flex;flex-direction:column}
+h1,h2{font-family:var(--display);color:var(--ink);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer} button:focus-visible,a:focus-visible{outline:3px solid var(--heat);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+body{background:linear-gradient(135deg,#f6f9fd 0%,#e4eefa 100%) fixed var(--stage)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.slide.enter .card>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.slide.enter .card>*:nth-child(2){animation-delay:.06s}.slide.enter .card>*:nth-child(3){animation-delay:.12s}.slide.enter .card>*:nth-child(4){animation-delay:.18s}.slide.enter .card>*:nth-child(n+5){animation-delay:.24s}
+.slide.enter .g{transform-origin:left center;animation:grow .8s cubic-bezier(.2,.7,.2,1) both .25s}
+.slide.enter .draw{stroke-dasharray:1;animation:draw 1s ease both .2s}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:#fff;font:600 12.5px/1.3 var(--text);padding:6px 9px;border-radius:7px;opacity:0;transition:opacity .12s;max-width:240px}
+[data-tip]{cursor:pointer}
+/* text on demand: fact cards open one at a time, sources fold away */
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit}
+.fhead b{color:var(--ink)} .fhead .h{font:700 13px/1.3 var(--text);color:var(--ink);text-transform:uppercase;letter-spacing:.06em}
+.pm{flex:none;width:22px;height:22px;border-radius:50%;background:var(--paper);position:relative}
+.pm::before,.pm::after{content:"";position:absolute;left:6px;right:6px;top:10px;height:2px;background:var(--ink);border-radius:1px;transition:transform .2s ease}
+.pm::after{transform:rotate(90deg)} .fact.open .pm::after{transform:rotate(0)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease} .more>div{overflow:hidden;min-height:0}
+.fact.open .more{grid-template-rows:1fr} .fact.open .more>div{padding-top:5px} .fact.open{border-left-color:var(--heat)!important}
+.hint{font:500 12px/1.3 var(--text);color:var(--muted);padding-left:2px}
+details.src summary{cursor:pointer;font-weight:600;list-style:none;display:inline-flex;gap:7px;align-items:center}
+details.src summary::-webkit-details-marker{display:none}
+details.src summary::before{content:"i";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);font:700 10px/1 var(--text)}
+details.src[open] summary{margin-bottom:5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 24px;color:#7a8cab;font:600 12px/1 var(--text);letter-spacing:.08em;text-transform:uppercase}
+.top b{color:var(--ink);font-weight:700}
+.deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;overflow-y:auto;padding:2px 16px 6px;display:flex}
+.card{background:var(--paper);box-shadow:0 18px 50px rgba(20,49,95,.10),0 2px 6px rgba(20,49,95,.05);border-radius:22px;margin:auto;width:min(1180px,100%);padding:clamp(18px,2.4vw,32px) clamp(20px,3vw,40px);display:flex;flex-direction:column;gap:clamp(10px,1.4vw,16px)}
+.eyebrow{font:700 12px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--sky);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:30px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--sky),var(--teal))}
+h2{font-size:clamp(24px,2.9vw,37px);line-height:1.14;max-width:32ch}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.src{font-size:12px;line-height:1.4;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.facts{display:flex;flex-direction:column;gap:9px}
+.fact{background:var(--mist);border-radius:12px;padding:11px 14px;font-size:15px;line-height:1.42}
+.fact b{color:var(--ink)}
+.seg{display:inline-flex;background:var(--mist);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 14px/1 var(--text);padding:9px 16px;border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--body)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)} h2{max-width:none}}
+</style>
+<style>.progress{display:none}.progress i{display:block;height:100%;width:20%;background:#5ec3ef;border-radius:0 3px 3px 0;transition:width .45s ease}
+.tile{transition:transform .18s ease,box-shadow .18s ease}.tile:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,49,95,.12)}
+.fact{border-left:3px solid transparent;transition:border-color .18s}.fact:hover{border-left-color:var(--sky)}</style>
+<div class="top"><span><b>The Multi-Day Supply Gap</b> &nbsp;·&nbsp; Diya Wadhwa</span><span class="num" id="count">1 / 5</span></div>
+
+<div class="progress" aria-hidden="true"><i id="prog"></i></div>
+<div id="tip" role="tooltip"></div>
+<main class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide" id="question" aria-label="Slide 1: the question">
+<style>
+#question h1{font-size:clamp(34px,4vw,54px);line-height:1.04} #question h1 .d{color:var(--heat)} #question h1 .h{color:var(--sky)}
+.lede{font-size:clamp(17px,1.6vw,21px);line-height:1.4;max-width:52ch;color:var(--body);margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.hl{display:flex;flex-direction:column;gap:clamp(12px,1.6vw,20px)} .hr{display:flex;flex-direction:column;gap:8px}
+.scenebox{position:relative} #scene{display:block;width:100%;aspect-ratio:23/14;border-radius:16px}
+#play{position:absolute;right:10px;bottom:10px;border:0;border-radius:999px;background:rgba(255,255,255,.9);color:var(--ink);font:600 12px/1 var(--text);padding:7px 12px}
+.week{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font:600 12.5px/1.2 var(--text);color:var(--ink)}
+.week span:nth-child(3n){color:var(--muted);font-weight:500}
+.wk{height:10px;border-radius:5px;background:var(--mist);position:relative}
+.wk.s1{background:repeating-linear-gradient(90deg,var(--mist) 0 4.167%,#f2b632 4.167% 11.31%,var(--mist) 11.31% 14.2857%)}
+.wk.s2{background:repeating-linear-gradient(90deg,var(--mist) 0 11.31%,var(--sky) 11.31% 13.69%,var(--mist) 13.69% 14.2857%)}
+.wk.s3{background:var(--heat)} #ph{position:absolute;top:-32px;bottom:-3px;left:0;width:2px;background:var(--ink);border-radius:1px}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.race{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(9.5em,auto);gap:8px 14px;align-items:center;font:600 14.5px/1.2 var(--text);color:var(--ink);background:linear-gradient(90deg,#f7fafd,#eef4fb);border-radius:16px;padding:16px 18px 12px}
+.race .trk{height:22px;background:#fff;border-radius:11px;position:relative;box-shadow:inset 0 0 0 1px var(--line)} .race .trk i{position:absolute;inset:0 auto 0 0;border-radius:11px;min-width:6px}
+.race .rul{display:flex;width:98.8%;font:500 11px/1 var(--text);color:var(--muted)} .race .rul span{flex:1;border-left:1px solid #b9c7da;padding:2px 0 0 4px}
+.race button{justify-self:end;border:0;background:none;color:var(--sky);font:600 12.5px var(--text);padding:2px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{border:0;border-radius:14px;padding:12px 16px;text-align:left;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;transition:transform .18s ease,box-shadow .18s ease}
+.stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,49,95,.12)}
+.stat b{font:700 clamp(24px,2.6vw,34px)/1 var(--text);color:var(--ink)} .stat span{font:600 14px/1.2 var(--text);color:var(--body)}
+.stat:nth-child(1){background:var(--t-sky)} .stat:nth-child(2){background:var(--t-heat)} .stat:nth-child(3){background:var(--t-teal)}
+.ask{border-left:5px solid var(--heat);padding:4px 0 4px 18px;font:700 clamp(17px,1.8vw,22px)/1.35 var(--text);color:var(--ink);max-width:58ch;margin:0}
+@media (max-width:820px){.stats{grid-template-columns:minmax(0,1fr)}.race{grid-template-columns:minmax(0,1fr) auto}.race>span:nth-child(3n+1){grid-column:1/-1}}
+</style>
+<div class="card">
+  <div class="eyebrow">01 · The question</div>
+  <div class="hero">
+    <div class="hl">
+      <h1>The <span class="d">Multi-Day</span> Supply <span class="h">Gap</span></h1>
+      <p class="lede">An empirical analysis of plant-level emissions data as an indicator of where, when and for how long US power markets are short of supply.</p>
+      <p class="ask">When reserve margins tighten, which existing assets absorb incremental load, and what does their dispatch reveal about the supply profile the system lacks?</p>
+    </div>
+    <div class="hr">
+      <div class="scenebox"><canvas id="scene" role="img" aria-label="Animated drawing of one week on a power grid: a solar field that works only in daylight, a battery that discharges for four hours each evening, an old gas steam plant that stays on all week, and a data center that draws power every hour."></canvas>
+        <button type="button" id="play" aria-label="Pause the animation">Pause</button></div>
+      <div class="week num" aria-hidden="true">
+        <span>Solar</span><div class="wk s1"></div><span>Daylight hours only</span>
+        <span>Battery storage</span><div class="wk s2"></div><span>4-hour evening discharge</span>
+        <span>Legacy steam unit</span><div class="wk s3"><i id="ph"></i></div><span>Continuous multi-day dispatch</span>
+      </div>
+    </div>
+  </div>
+  <div class="stats">
+    <button type="button" class="stat" data-tip="Preliminary all-time peak load on PJM, the largest US grid, on 2 July 2026, with demand response added back."><b class="num" data-count="168" data-dec="0" data-suf=" GW">168 GW</b><span>Record PJM load</span></button>
+    <button type="button" class="stat" data-tip="PJM estimate of capacity operated beyond environmental-permit limits that week under a US Department of Energy emergency order."><b class="num" data-count="3.25" data-dec="2" data-suf=" GW">3.25 GW</b><span>Above permit limits</span></button>
+    <button type="button" class="stat" data-tip="Shortfall below PJM's reserve target in the latest capacity auction, following a shortfall of about 6.5 GW in the prior cycle."><b class="num" data-count="6.8" data-dec="1" data-suf=" GW">6.8 GW</b><span>PJM capacity shortfall</span></button>
+  </div>
+  <div class="src">Analysis of Climate TRACE plant-level emissions data (December 2026). Market context figures are sourced from PJM Interconnection and the US Department of Energy, not Climate TRACE; hover over each metric for definitions. The schematic illustrates observed dispatch patterns rather than a simulation: EPA hourly records indicate Pennsylvania steam units averaged 170 hours per run in 2025.</div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" id="surprise" aria-label="Slide 2: asset mix">
+<style>
+#chart1{width:100%;height:auto;display:block}
+#chart1 .grid{stroke:var(--line);stroke-width:1} #chart1 .tick{font:500 13px var(--text);fill:var(--muted)}
+#chart1 .lab{font:600 14px var(--text);fill:var(--body)} #chart1 .val{font:700 15px var(--text);fill:var(--ink)}
+#chart1 .base{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
+</style>
+<div class="card">
+  <div class="eyebrow">02 · Asset mix</div>
+  <h2>Incremental generation is concentrated in legacy gas-fired steam boilers</h2>
+  <div class="ins"><p>High-emissions steam plants are carrying steady grid demand instead of acting as rare backups, showing the grid is short of reliable energy, not just peak power.</p></div>
+  <div class="cols">
+    <div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="seg" role="group" aria-label="Choose a grid"><button id="g-pjm" aria-pressed="true">PJM (Mid-Atlantic)</button><button id="g-ercot" aria-pressed="false">ERCOT (Texas)</button></div>
+        <div class="key"><span><i style="background:var(--heat)"></i>Steam units</span><span><i style="background:var(--sky)"></i>All other high-emitting gas plants</span></div>
+      </div>
+      <svg id="chart1" viewBox="0 0 640 292" role="img" aria-label="Line chart of yearly output, 2021 set to 100"></svg>
+      <div style="font-size:13px;color:var(--muted)">Annual generation, indexed (2021 = 100). Hover over data points for output in TWh.</div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>Primary growth driver</b> <span id="f1"></span></div>
+      <div class="fact"><b>Fleet concentration</b> Twenty-one plants totaling ~15 GW (eight in PJM, thirteen in ERCOT) were retained for infrequent peaking. In PJM, five plants account for 88% of high-emitting gas growth (eastern PJM +59%; western PJM −32%).</div>
+      <div class="fact"><b>Capacity utilization</b> Share of annual hours at full output (2021–2025): PJM increased from 8.7% to 19.3%; ERCOT increased from 12.0% to 17.4%.
+        <svg viewBox="0 0 300 62" role="img" aria-label="Utilization of steam units: PJM 8.7 percent in 2021 to 19.3 percent in 2025; ERCOT 12.0 to 17.4 percent" style="width:100%;height:auto;display:block;margin-top:6px">
+          <g font-family="Inter,system-ui,sans-serif" font-size="12" fill="#1a2b4a">
+            <text x="0" y="20" font-weight="700" fill="#14315f">PJM</text><line x1="127" x2="212" y1="16" y2="16" stroke="#d9722e" stroke-width="3"/>
+            <circle cx="127" cy="16" r="5.5" fill="#fff" stroke="#d9722e" stroke-width="2.5"/><circle cx="212" cy="16" r="6" fill="#d9722e"/>
+            <text x="117" y="20" text-anchor="end">8.7%</text><text x="223" y="20" font-weight="700" fill="#14315f">19.3%</text>
+            <text x="0" y="50" font-weight="700" fill="#14315f">ERCOT</text><line x1="154" x2="197" y1="46" y2="46" stroke="#d9722e" stroke-width="3"/>
+            <circle cx="154" cy="46" r="5.5" fill="#fff" stroke="#d9722e" stroke-width="2.5"/><circle cx="197" cy="46" r="6" fill="#d9722e"/>
+            <text x="144" y="50" text-anchor="end">12.0%</text><text x="208" y="50" font-weight="700" fill="#14315f">17.4%</text>
+          </g></svg></div>
+      <div class="fact"><b>Emissions impact</b> The 21 steam plants emitted 17.7 Mt CO2e in 2025, 6.4 Mt above 2021. They account for 78% of the 8.2 Mt increase across all high-emitting gas plants in PJM and ERCOT.</div>
+    </div>
+  </div>
+  <div class="src">Climate TRACE monthly plant-level data (2021–2025). High-emitting gas plants are defined as units exceeding 0.6 tonnes CO2-equivalent per MWh; industrial and combined-heat-and-power facilities are excluded. Grid membership and prime-mover classifications are sourced from EIA Form 860M. Fuel type follows Climate TRACE; Brunner Island is a dual-fuel coal and gas plant. The statement under the headline is an inference from this evidence.</div>
+</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" id="seasons" aria-label="Slide 3: seasonality">
+<style>
+#seasons h2{max-width:none}
+.mapcols{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:center}
+@media (max-width:820px){.mapcols{grid-template-columns:minmax(0,1fr)}}
+#usmap{width:100%;max-width:540px;height:auto;display:block;margin:0 auto}
+#usmap path{stroke:#fff;stroke-width:1.6;stroke-linejoin:round} #usmap path.land{fill:#e3ebf5}
+#usmap .rg{cursor:pointer;transition:opacity .3s ease} #usmap .rg:hover{opacity:1!important}
+#usmap text{font:700 25px var(--text);fill:#fff;text-anchor:middle;pointer-events:none;letter-spacing:.06em}
+.rcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.rcards button{border:2px solid transparent;border-radius:12px;background:var(--mist);padding:8px 10px;text-align:left;font:500 12px/1.4 var(--text);color:var(--body);transition:background .2s,border-color .2s}
+.rcards button b{display:flex;align-items:center;gap:6px;font:700 13.5px/1.25 var(--text);color:var(--ink)} .rcards button b i{width:10px;height:10px;border-radius:3px;flex:none}
+.rcards button[aria-pressed="true"]{background:#fff}
+#gpanel h3{display:flex;align-items:center;gap:8px;font-size:19px} #gpanel h3 i{width:13px;height:13px;border-radius:4px}
+#gpanel .key{font-size:12.5px;gap:4px 14px}
+.grids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gcol{background:var(--mist);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.gcol h3{font:700 16px/1.2 var(--text);color:var(--ink);margin:0}
+.gcol .bat{font:500 12.5px/1.3 var(--text);color:var(--muted)}
+.gcol svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:10px}
+.gcol svg .grid{stroke:var(--line)} .gcol svg .base{stroke:var(--muted);stroke-dasharray:3 4}
+.gcol svg .tick{font:500 12px var(--text);fill:var(--muted)} .gcol svg .val{font:700 14px var(--text);fill:var(--ink)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.chips button{border:2px solid transparent;border-radius:10px;padding:6px 3px;font:700 14px/1.15 var(--text);color:var(--ink)}
+.chips button small{display:block;font:500 11px/1.2 var(--text);color:var(--body);margin-top:2px}
+.chips button[aria-pressed="true"]{border-color:var(--ink)}
+.up2{background:#f2c29d}.up1{background:#f8dfca}.flat{background:#dfe5ec}.dn2{background:#b5d4f1}
+#detail{background:var(--paper);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.4;min-height:3.6em}
+#detail b{color:var(--ink)}
+.key i.lk{display:inline-block;width:28px;height:0;border-radius:0;border-top:3px solid var(--ink);vertical-align:middle;margin-right:6px} .key i.lk.d{border-top:2px dashed var(--muted)}
+@media (max-width:820px){.grids{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="card">
+  <div class="eyebrow">03 · Seasonality</div>
+  <h2>Where batteries were deployed, summer output moderated; non-summer output continued to expand</h2>
+  <div class="ins"><p>Batteries are flattening summer peaks, while growing non-summer demand and market shifts are pushing scarcity into winter, spring and autumn.</p></div>
+  <div class="cols mapcols">
+    <div>
+      <svg id="usmap" viewBox="0 0 975 610" aria-hidden="true"></svg>
+      <div class="rcards" id="rcards" role="group" aria-label="Choose a grid"></div>
+    </div>
+    <div class="gcol" id="gpanel"></div>
+  </div>
+  <div class="src">Generation from high-emitting gas plants (2021–2025). Plotted series show observed output; trend callouts report weather-adjusted annual growth rates (winter through March 2025). Patterns are consistent with battery dispatch effects but do not establish causality. Sources: Climate TRACE; NOAA state-level degree days; Modo Energy (battery capacity). Map highlights whole states: ERCOT covers most of Texas, CAISO most of California, and PJM all or part of 13 states plus Washington, DC (lighter shading denotes partial coverage). The statement under the headline is an inference from this evidence.</div>
+</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" id="duration" aria-label="Slide 4: duration">
+<style>
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.bar .name{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 14.5px/1.3 var(--text);color:var(--ink);margin-bottom:5px}
+.bar .name .v{font-weight:700}
+.track{position:relative;height:20px;background:var(--mist);border-radius:8px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:8px;min-width:6px;transition:width .5s ease}
+.sb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 10px;align-items:center;margin-top:7px;font:600 13.5px/1.2 var(--text);color:var(--ink)}
+.sb div{height:14px;background:#fff;border-radius:4px;position:relative} .sb i{position:absolute;inset:0 auto 0 0;background:var(--heat);border-radius:4px;min-width:3px}
+#duration h2{max-width:none}
+#strip{display:block;width:100%}
+.tabp{box-shadow:inset 0 0 0 1px #e3ebf5}
+.s3 div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;border-left:4px solid var(--heat)}
+.s3 div span{flex-basis:100%} .s3 em{font:700 11.5px/1 var(--text);font-style:normal;padding:4px 9px;border-radius:999px;background:var(--t-heat);color:#9a4a12}
+.tryg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center}
+.tabp .dur input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;margin:18px 0 8px;border-radius:5px;background:linear-gradient(90deg,#f0a15f,var(--heat) calc(13px + (100% - 26px)*var(--f,.05)),#dfe7f1 calc(13px + (100% - 26px)*var(--f,.05)));outline-offset:8px}
+.tabp .dur input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--heat);box-shadow:0 3px 10px rgba(20,49,95,.25);cursor:grab}
+.tabp .dur input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--heat);box-shadow:0 3px 10px rgba(20,49,95,.25);cursor:grab}
+.tabp .dur input[type=range]::-moz-range-track{background:transparent}
+.tabp .dur .take{margin-top:14px}
+.rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;text-align:center}
+.ring svg{width:100%;max-width:170px;height:auto;display:block;margin:0 auto} .ring circle{transition:stroke-dasharray .4s cubic-bezier(.2,.7,.2,1)}
+.ring text{font:700 26px var(--text);fill:var(--ink)} .ring div{font:600 13.5px/1.3 var(--text);color:var(--ink);margin-top:6px} .ring div small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.wheng{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center}
+.vbars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;height:190px;margin-top:10px;border-bottom:2px solid #cfdbea;padding:0 8px}
+.vbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;height:100%}
+.vbars b{font:700 20px/1 var(--text);color:var(--ink);margin-bottom:6px}
+.vbars i{display:block;width:min(86px,70%);min-height:5px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#f0a15f,var(--heat))}
+.vbars span{position:absolute;top:calc(100% + 8px);font:600 13px/1.2 var(--text);color:var(--body);white-space:nowrap}
+.wheng>div:first-child{padding-bottom:26px}
+.wside{display:flex;flex-direction:column;gap:8px}
+.wst{background:#fff;border-radius:14px;padding:9px 14px;font:500 13.5px/1.36 var(--text);color:var(--body)}
+.wst b{display:block;font:700 21px/1.15 var(--text);color:var(--ink)} .wst.clock{display:flex;align-items:center;gap:14px} .wst.clock svg{width:52px;flex:none}
+.slide.enter .vbars i{transform-origin:bottom;animation:growY .8s cubic-bezier(.2,.7,.2,1) both .2s}
+@keyframes growY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (max-width:820px){.tryg,.wheng{grid-template-columns:minmax(0,1fr)}}
+.pt b{color:var(--ink)}
+.s3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.s3 div{background:#fff;border-radius:12px;padding:7px 14px;font:500 12.5px/1.3 var(--text);color:var(--muted)}
+.s3 b{display:block;font:700 clamp(18px,2vw,24px)/1.15 var(--text);color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border:0;border-radius:999px;background:var(--mist);color:var(--muted);font:600 14px/1 var(--text);padding:10px 16px;transition:background .2s,color .2s}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.tabp{background:linear-gradient(90deg,#f7fafd,#eef4fb);border-radius:16px;padding:14px 20px;display:flex;flex-direction:column;gap:10px;min-height:268px;justify-content:center}
+.tabp[hidden]{display:none}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap} .pt{font:600 14px/1.3 var(--text);color:var(--muted)}
+.take{margin:0;font-size:16px;line-height:1.5;max-width:74ch;color:var(--body)} .take b{color:var(--ink)}
+.tabp .dur{background:none;padding:0;margin:0} .tabp .track{height:26px;background:#fff} .tabp .bars{gap:10px;margin:0}
+.tabp .cov div,.sb.big div{height:20px} .sb.big{font-size:15px;gap:10px 14px;margin:0} .tabp .dur label{font-size:17px}
+.dur{margin-top:9px;background:var(--mist);border-radius:12px;padding:9px 14px 8px}
+.dur label{font:600 15px/1.3 var(--text);color:var(--ink)} .dur label b{color:var(--heat);font-weight:700}
+.dur input{width:100%;margin:8px 0 0;accent-color:var(--heat);height:22px}
+.marks{position:relative;height:17px;font:500 11.5px/1 var(--text);color:var(--muted)} .marks span{position:absolute;top:2px;white-space:nowrap;border-left:1px solid #9aacc6;padding-left:4px}
+.cov div{height:16px} .cov i{transition:width .25s ease} .capt{font-size:12px;line-height:1.35;color:var(--muted);margin-top:7px}
+@media (max-width:820px){.dur{overflow:hidden}}
+</style>
+<div class="card">
+  <div class="eyebrow">04 · Duration</div>
+  <h2>Grid batteries discharge for four hours; legacy steam units operate for days</h2>
+  <div class="ins"><p>Four-hour batteries cannot cover multi-day runs averaging 170 hours, which is consistent with PJM giving four-hour storage a lower capacity rating (59%) than steam (75%).</p></div>
+  <div class="tabs" role="tablist" aria-label="Three views of the evidence">
+    <button type="button" role="tab" id="t-run" aria-selected="true" aria-controls="p-run">1 · Hourly Dispatch</button>
+    <button type="button" role="tab" id="t-try" aria-selected="false" aria-controls="p-try">2 · Duration Sensitivity</button>
+    <button type="button" role="tab" id="t-when" aria-selected="false" aria-controls="p-when">3 · Off-Peak Profile</button>
+  </div>
+  <div class="tabp" id="p-run" role="tabpanel" aria-labelledby="t-run">
+    <div class="phead"><div class="pt"><b>July hourly dispatch across 14 Pennsylvania steam units.</b> Shading denotes active generation.</div>
+      <div class="seg" role="group" aria-label="Choose a year"><button id="y-2021" aria-pressed="false">July 2021</button><button id="y-2025" aria-pressed="true">July 2025</button></div></div>
+    <canvas id="strip" role="img" aria-label="Hour-by-hour chart of 14 Pennsylvania steam units. In July 2021 they ran in short bursts of about 14 to 20 hours. In July 2025 most ran for days or the whole month without stopping. A four-hour battery is drawn to the same scale for comparison."></canvas>
+    <div class="s3 num" id="s3"></div>
+  </div>
+  <div class="tabp" id="p-try" role="tabpanel" aria-labelledby="t-try" hidden>
+    <div class="tryg">
+      <div class="dur">
+        <label for="hrs">Storage discharge duration: <b id="hv" class="num"></b></label>
+        <input type="range" id="hrs" min="0" max="19" step="1" value="1">
+        <div class="marks num"><span style="left:calc(13px + (100% - 26px)*.0526)">4 h · Lithium-ion</span><span style="left:calc(13px + (100% - 26px)*.7368)">100 h · Multi-day storage</span></div>
+        <p class="take" id="covline" aria-live="polite"></p>
+        <div class="capt">Illustrative upper bound assuming full charge at every start-up; excludes recharging constraints.</div>
+      </div>
+      <div class="rings num" id="cov"></div>
+    </div>
+  </div>
+  <div class="tabp" id="p-when" role="tabpanel" aria-labelledby="t-when" hidden>
+    <div class="wheng">
+      <div>
+        <div class="pt"><b>Texas steam output growth is concentrated outside summer.</b> Output change, 2021–2025.</div>
+        <div class="vbars num" role="img" aria-label="Texas steam output rose 12 percent in summer, 107 percent in spring and autumn, and 192 percent in winter">
+          <div><b>+12%</b><i style="height:6.25%"></i><span>Summer</span></div>
+          <div><b>+107%</b><i style="height:55.7%"></i><span>Spring and autumn</span></div>
+          <div><b>+192%</b><i style="height:100%"></i><span>Winter</span></div>
+        </div>
+      </div>
+      <div class="wside">
+        <div class="wst"><b>~2 days</b><span>mean continuous run per start-up, Texas steam units.</span></div>
+        <div class="wst clock"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" stroke="#e3ebf5" stroke-width="9"/><circle cx="36" cy="36" r="28" fill="none" stroke="#14315f" stroke-width="9" stroke-linecap="round" stroke-dasharray="38.7 176" transform="rotate(255 36 36)"/><text x="36" y="40" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="700" fill="#14315f">night</text></svg>
+          <div><b>~22%</b><span>of Texas steam operating hours occur between 11:00 pm and 5:00 am.</span></div></div>
+        <div class="wst"><b>60%</b><span>night-to-day output ratio, nine PJM steam units, June–September 2025 (9% in 2021; 83% in 2026).</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="src">EPA hourly records (2021 and 2025) for 14 steam units across five Pennsylvania plants and 27 units across thirteen ERCOT plants. Four hours reflects standard utility-scale lithium-ion design duration. The conclusion that short-duration storage cannot displace multi-day dispatch is an analytical inference drawn from these run lengths. The strip chart displays July 2021 and July 2025 for the 14 Pennsylvania units; summary metrics below reflect full-year totals. Night-to-day output ratio: mean output from 11:00 pm to 5:00 am relative to all other hours, June–September, for a nine-unit PJM steam sample; the same number of units was online at 3:00 am as at 6:00 pm in 2025, and unit-level minimum-load data were not tested. The statement under the headline is an inference from this evidence; capacity ratings are PJM ELCC Class Ratings for the 2028/2029 Base Residual Auction.</div>
+</div>
+</section>
+
+<!-- 5 -->
+<section class="slide" id="bet" aria-label="Slide 5: the investment thesis">
+<style>
+#bet h2{max-width:none;font-size:clamp(22px,2.2vw,30px);line-height:1.16}
+#surprise .facts{gap:7px} #surprise .fact{padding:8px 14px;font-size:14px;line-height:1.4}
+.th-imp{padding-top:9px!important;padding-bottom:9px!important} #bet .th-hero{padding-top:7px;padding-bottom:7px} #bet .th-det{min-height:2.8em}
+.ins{display:block}
+.ins p{margin:0;font-size:13px;line-height:1.4;color:var(--body);background:var(--t-heat);border-left:3px solid var(--heat);border-radius:0 10px 10px 0;padding:6px 12px}
+.ins p b{display:inline-block;margin-right:8px;font:700 10.5px/1 var(--text);letter-spacing:.1em;text-transform:uppercase;color:#9a4a12}
+.ins .ph{background:none;border:1.5px dashed #9aacc6;border-radius:10px;color:var(--muted);font-size:12.5px;display:flex;align-items:center}
+@media (max-width:820px){.ins{grid-template-columns:minmax(0,1fr)}}
+#seasons h2{font-size:clamp(20px,1.8vw,26px)!important}
+@media (max-height:800px){#chart1{max-height:214px} #surprise .fact{padding:7px 14px;font-size:13.5px} #seasons .gcol svg{max-height:158px} #usmap{max-height:262px} #duration .tabp{padding:10px 20px;min-height:240px;gap:8px} #duration .vbars{height:158px} #duration .s3 div{padding:5px 14px}}
+#surprise h2,#seasons h2,#duration h2{max-width:none;font-size:clamp(21px,2.05vw,28px);line-height:1.18}
+#bet h2 .c1{color:var(--sky)} #bet h2 .c2{color:var(--heat)}
+#bet .card{gap:clamp(7px,1.3vh,16px)}
+.th-sub{margin:-3px 0 0;font-size:14.5px;line-height:1.4;color:var(--body);max-width:none} .th-sub b{color:var(--ink)}
+.th-hero{position:relative;background:radial-gradient(120% 160% at 100% 0,#fdf1e6 0,rgba(253,241,230,0) 46%),linear-gradient(180deg,#f8fbfe,#edf3fa);border:1px solid #e1eaf4;border-radius:20px;padding:10px 24px 11px}
+.th-cap{font:600 12.5px/1 var(--text);color:var(--muted);margin-bottom:38px}
+.th-bar{position:relative;display:grid;grid-template-columns:10fr 40fr 50fr;gap:4px}
+.th-bar i{display:block;height:28px;transform-origin:left center}
+.th-bar i:nth-child(1){background:linear-gradient(180deg,#cfd7e2,#bcc6d4);border-radius:14px 6px 6px 14px}
+.th-bar i:nth-child(2){background:linear-gradient(90deg,#a9cdf3,#5a9fe6);border-radius:6px}
+.th-bar i:nth-child(3){border-radius:6px 14px 14px 6px;background:linear-gradient(100deg,#f3ae72 0,#e58a43 30%,#f6c08f 45%,#e58a43 60%,var(--heat) 100%);background-size:240% 100%;box-shadow:0 10px 24px -8px rgba(217,114,46,.55);animation:thsheen 7s ease-in-out infinite alternate}
+@keyframes thsheen{from{background-position:0 0}to{background-position:100% 0}}
+.th-mk{pointer-events:none;position:absolute;top:-33px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.th-mk b{font:700 12px/1 var(--text);color:var(--ink);white-space:nowrap;background:#fff;border-radius:999px;padding:6px 11px;box-shadow:0 4px 14px rgba(20,49,95,.14)}
+.th-mk::before{content:"";order:2;width:2px;height:20px;background:var(--ink)}
+.th-mk::after{content:"";order:3;width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid #fff;margin-top:-1px;box-shadow:0 0 0 0 rgba(20,49,95,.35)}
+.th-mk.pa::after{animation:thping 2.6s ease-out infinite}
+@keyframes thping{0%{box-shadow:0 0 0 0 rgba(20,49,95,.38)}70%,100%{box-shadow:0 0 0 11px rgba(20,49,95,0)}}
+.th-lab{display:grid;grid-template-columns:10fr 40fr 50fr;gap:4px;margin-top:9px;font-size:13px;line-height:1.3;color:var(--muted)}
+.th-lab b{display:block;color:var(--ink);font-weight:700;font-size:13.5px}
+.th-ev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.th-col{background:#fff;border:1px solid #e1eaf4;border-radius:16px;padding:8px 10px 6px;box-shadow:0 6px 18px -10px rgba(20,49,95,.18)}
+.th-col h3{margin:0 0 4px 10px;display:flex;align-items:center;gap:8px;font:700 11.5px/1 var(--text);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.th-col h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.th-list{display:flex;flex-direction:column;gap:1px}
+.th-it{position:relative;display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:10px;padding:2px 10px 2px 14px;color:var(--body);transition:background .25s}
+.th-it::before{content:"";position:absolute;left:4px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--c);transform:scaleY(0);transition:transform .25s}
+.th-it b{font:700 21px/1.1 var(--display);color:var(--ink);letter-spacing:-.01em} .th-it span{font:600 14.5px/1.25 var(--text)}
+.th-it:hover{background:#f5f8fc} .th-it[aria-pressed="true"]{background:var(--t)} .th-it[aria-pressed="true"]::before{transform:scaleY(1)} .th-it[aria-pressed="true"] span{color:var(--ink)}
+.th-det{grid-column:1/-1;margin:0;min-height:2.9em;font-size:14.5px;line-height:1.45;color:var(--body);border-left:3px solid var(--dc,var(--heat));padding:1px 0 1px 14px;transition:border-color .25s}
+.th-det.sw{animation:thfade .35s ease both}
+.th-bet{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;border-radius:18px;padding:10px 22px;color:#fff;background:linear-gradient(100deg,#14315f 0,#1c4686 62%,#12706a 130%);box-shadow:0 14px 30px -14px rgba(20,49,95,.6)}
+.th-bet::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.10) 50%,rgba(255,255,255,0) 60%);background-size:260% 100%;animation:thsheen 9s ease-in-out infinite alternate;pointer-events:none}
+.th-bet em{font:700 11.5px/1.3 var(--text);font-style:normal;letter-spacing:.11em;text-transform:uppercase;color:#9fe3da;display:block}
+.th-bet strong{font:700 26px/1 var(--display);color:#fff}
+.th-bet p{margin:0;font-size:13.5px;line-height:1.38;color:#eef4fb}
+.th-inv{grid-template-columns:1.62fr 1fr;gap:0;padding:11px 8px 12px 6px;align-items:start} .th-inv>div{padding:0 16px} .th-inv>div+div{border-left:1px solid rgba(255,255,255,.2)} .th-inv em{margin-bottom:4px} .th-inv p{font-size:12.75px;line-height:1.38}
+.th-imp{grid-template-columns:auto 1.45fr 1fr 1.15fr 1fr;gap:0;padding:11px 8px 11px 20px;align-items:start}
+.th-imp>div{padding:0 14px;border-left:1px solid rgba(255,255,255,.18)} .th-imp>.th-ih{border-left:0;padding-left:0;align-self:center} .th-imp>div:not(.th-ih) em{color:#fff;opacity:.72;margin-bottom:3px}
+.th-bet svg{width:34px;height:34px;flex:none}
+.slide.enter .th-bar i{animation:thgrow .7s cubic-bezier(.2,.7,.2,1) both}
+.slide.enter .th-bar i:nth-child(1){animation-delay:.3s}.slide.enter .th-bar i:nth-child(2){animation-delay:.6s}
+.slide.enter .th-bar i:nth-child(3){animation:thgrow .8s cubic-bezier(.2,.7,.2,1) both 1s,thsheen 7s ease-in-out 1.8s infinite alternate}
+.slide.enter .th-mk{animation:thfade .6s ease both 1.7s}
+@keyframes thgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes thfade{from{opacity:0}to{opacity:1}}
+@media (max-width:820px){.th-inv{grid-template-columns:minmax(0,1fr);gap:12px} .th-inv>div+div{border-left:0}}
+@media (max-width:820px){.th-imp{grid-template-columns:minmax(0,1fr);gap:10px} .th-imp>div{border-left:0;padding:0} .th-ev{grid-template-columns:minmax(0,1fr)} .th-lab{font-size:11px} .th-mk b{font-size:10px;padding:5px 7px} .th-bet{grid-template-columns:minmax(0,1fr)} .th-bet svg{display:none}}
+@media (prefers-reduced-motion:reduce){.th-bar i,.th-mk,.th-mk::after,.th-bet::after,.th-det{animation:none!important}}
+</style>
+<div class="card">
+  <div class="eyebrow">05 · Investment thesis</div>
+  <h2>The binding gap is <span class="c2">multi-day</span>, off-peak and locational; <span class="c1">4-hour</span> capacity does not reach it</h2>
+  <div class="th-hero">
+    <div class="th-cap">Dispatch duration spectrum versus observed steam-unit run lengths</div>
+    <div class="th-bar" role="img" aria-label="Duration scale: lithium-ion covers 0 to 4 hours, multi-day storage 4 to 100 hours, and 100 to 300 hours or more is the unaddressed gap. Texas steam units run about 2 days on average and Pennsylvania steam units about 7 days.">
+      <i data-tip="Standard design duration for utility-scale grid batteries."></i><i data-tip="Leading developer has raised over $1 billion; 100-hour storage covers 37% of Pennsylvania's 2025 steam output under idealized assumptions."></i><i data-tip="Pennsylvania's legacy steam units averaged 170-hour runs in 2025."></i>
+      <span class="th-mk" style="left:27.5%"><b>Texas mean: ~2 days</b></span>
+      <span class="th-mk pa" style="left:77.5%"><b>Pennsylvania mean: ~7 days</b></span>
+    </div>
+    <div class="th-lab">
+      <span><b>0–4 h</b>Lithium-ion</span>
+      <span><b>4–100 h</b>Multi-day storage</span>
+      <span><b>100–300+ h</b>Unaddressed gap</span>
+    </div>
+  </div>
+  <div class="th-ev">
+    <div class="th-col" style="--c:var(--heat);--t:var(--t-heat)"><h3>Empirical evidence · 2021–2025</h3><div class="th-list">
+        <button type="button" class="th-it" data-c="heat" aria-pressed="true" data-d="California high-emitting summer gas fell 52%; Texas steam output rose 12% in summer and 192% in winter."><b>+192%</b><span>Off-peak migration</span></button>
+        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Under idealized assumptions, 100-hour storage displaces 37% of Pennsylvania&#x27;s 2025 steam output (58% in Texas); 74%–85% requires 300 hours."><b>37%</b><span>100-hour coverage</span></button>
+        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Five plants account for 88% of PJM&#x27;s high-emitting gas growth (eastern PJM +59%; western PJM −32%)."><b>88%</b><span>Concentrated in a few plants</span></button>
+      </div></div>
+    <div class="th-col" style="--c:var(--sky);--t:var(--t-sky)"><h3>Market validation · late 2026</h3><div class="th-list">
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="PJM&#x27;s 2028/29 auction cleared at the $325/MW-day cap for a third consecutive cycle, falling 6,831 MW short; PJM estimates uncapped clearing prices over 70% higher."><b>$325</b><span>Structural scarcity</span></button>
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Talen Energy (Martins Creek, Brunner Island) operated its intermediate fleet at a 52% capacity factor in Q3 2026 (up from 36%) and monetized $1.5 billion in future PJM capacity revenues for share repurchases."><b>52%</b><span>Rising returns for legacy plants</span></button>
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Form Energy raised $750 million in equity and a $270 million credit facility in Q3 2026; its 100-hour systems are contracted by Xcel Energy for a Google data center and by Crusoe, with deliveries scheduled from 2027. By my estimate, 100 hours covers 37% of Pennsylvania&#x27;s 2025 steam output."><b>$1.02B</b><span>Contracted multi-day demand</span></button>
+      </div></div>
+    <p class="th-det" id="thdet" aria-live="polite">California high-emitting summer gas fell 52%; Texas steam output rose 12% in summer and 192% in winter.</p>
+  </div>
+  <div class="th-bet th-inv">
+    <div><em>Investment thesis</em><p>US grid scarcity is shifting from 4-hour summer peaks toward multi-day winter, spring and autumn deficits in constrained zones such as eastern PJM. Across PJM and ERCOT, 21 legacy steam plants (23.9 TWh, 17.7 Mt CO2e a year) absorb tight supply, while PJM's capacity auction cleared at its $325/MW-day cap and 6,831 MW short. With 4-hour storage accredited at 59% of nameplate capacity in PJM, and 100-hour systems leaving most of Pennsylvania's steam output unaddressed by my estimate, durable value requires clean firm power or firm-backed supply running past 100 hours.</p></div>
+    <div><em>Capital allocation</em><p>Capital should therefore prioritize constrained-zone deliverability, through surplus interconnection, co-location or grid-enhancing technologies, and underwrite winter, spring and autumn scarcity rather than summer peak arbitrage already compressed by short-duration batteries and market reforms.</p></div>
+  </div>
+  <div class="src">The investment thesis and capital allocation view are inferences from the preceding evidence, not direct dataset findings. Falsification criterion: declining non-summer output from Texas steam units once ERCOT's battery fleet exceeds 20 GW. Methodological limits: storage estimates assume full charge at every start-up and exclude recharging; Texas's ~2-day mean run falls within multi-day storage design limits; steam units may remain online overnight at reduced load due to thermal restart constraints, which can overstate energy need. A partial test on nine PJM steam units (June–September) shows night output at 60% of daytime output in 2025, up from 9% in 2021 and reaching 83% in 2026; unit-level minimum-load data were not tested. Scale figures are Climate TRACE totals for the 21 gas-fired steam plants in PJM and ERCOT. Sources: Climate TRACE (2021–2025); EPA hourly records; PJM 2028/2029 Base Residual Auction Report (July 2026); PJM ELCC Class Ratings for the 2028/2029 auction (4-hour storage, 59%); Talen Energy Q3 2026 results; Form Energy, Google and Crusoe announcements (2026).</div>
+</div>
+</section>
+
+</main>
+
+<style>
+.nav{display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:4px 20px 12px}
+.dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(860px,100%)}
+.dots button{background:none;border:0;padding:6px 0 0;text-align:left;font:700 11.5px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:#9aacc6;display:flex;flex-direction:column;gap:8px;transition:color .25s}
+.dots button::after{content:"";height:6px;border-radius:3px;background:#cbd9ea;transition:background .35s ease}
+.dots button.done::after{background:var(--ink)} .dots button[aria-current="true"]{color:var(--ink)} .dots button:hover{color:var(--sky)}
+.nav button.step{flex:none;border:0;background:#fff;color:var(--ink);width:34px;height:34px;border-radius:50%;box-shadow:0 2px 8px rgba(20,49,95,.16);font:700 16px/1 var(--text);padding:0}
+.nav button.step:disabled{opacity:.35;cursor:default}
+@media (max-width:560px){.dots button{font-size:0;gap:0}}
+</style>
+<nav class="nav" aria-label="Slides"><button class="step" id="prev" aria-label="Previous slide">←</button><div class="dots" id="dots"></div><button class="step" id="next" aria-label="Next slide">→</button></nav>
+
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+function press(on,off){on.setAttribute("aria-pressed","true");off.setAttribute("aria-pressed","false");}
+
+/* ---- slide 2: steam vs other, GWh per year (Climate TRACE) ---- */
+var YEARS=[2021,2022,2023,2024,2025];
+var D={pjm:{steam:[5515,7057,7587,9410,9368],other:[14912,13922,16108,16868,17720],
+            note:"From 2021 to 2025, PJM steam units expanded output by 70% (5.5 to 9.4 TWh), compared with 19% for all other high-emitting gas plants (14.9 to 17.7 TWh)."},
+       ercot:{steam:[10092,11069,14789,15376,14536],other:[3455,3258,3133,2923,3345],
+            note:"From 2021 to 2025, ERCOT steam units expanded output by 44%, whereas all other high-emitting gas plants declined 3%."}};
+function drawLines(key){
+  var svg=document.getElementById("chart1");while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var L=52,R=150,T=14,B=34,W=640,H=292,lo=60,hi=190;
+  function x(i){return L+i*(W-L-R)/4;} function y(v){return T+(hi-v)*(H-T-B)/(hi-lo);}
+  [60,80,100,120,140,160,180].forEach(function(v){
+    svg.appendChild(el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),"class":v===100?"base":"grid"}));
+    svg.appendChild(el("text",{x:L-8,y:y(v)+4,"text-anchor":"end","class":"tick"},v));});
+  YEARS.forEach(function(yr,i){svg.appendChild(el("text",{x:x(i),y:H-12,"text-anchor":"middle","class":"tick"},yr));});
+  [["other","#1f7ad1","All other"],["steam","#d9722e","Steam units"]].forEach(function(s){
+    var g=D[key][s[0]],idx=g.map(function(v){return 100*v/g[0];});
+    svg.appendChild(el("polyline",{points:idx.map(function(v,i){return x(i)+","+y(v);}).join(" "),fill:"none",stroke:s[1],"stroke-width":s[0]==="steam"?3.5:2.5,"stroke-linejoin":"round",pathLength:1,"class":"draw"}));
+    idx.forEach(function(v,i){var c=el("circle",{cx:x(i),cy:y(v),r:i===4?6:4.5,fill:s[1],stroke:"#fff","stroke-width":2});
+      c.setAttribute("data-tip",s[2]+", "+YEARS[i]+": "+(g[i]/1000).toFixed(1)+" TWh");svg.appendChild(c);});
+    var end=idx[4],ch=Math.round(end-100);
+    svg.appendChild(el("text",{x:x(4)+12,y:y(end)-2,"class":"val"},(ch>0?"+":"")+ch+"%"));
+    svg.appendChild(el("text",{x:x(4)+12,y:y(end)+15,"class":"lab"},s[2]));});
+  document.getElementById("f1").textContent=D[key].note;
+}
+var gp=document.getElementById("g-pjm"),ge=document.getElementById("g-ercot");
+gp.onclick=function(){press(gp,ge);drawLines("pjm");}; ge.onclick=function(){press(ge,gp);drawLines("ercot");};
+drawLines("pjm");
+
+/* ---- slide 3: tile map of the three grids; summer vs rest of year (GWh, Climate TRACE) and weather-adjusted trend by season ---- */
+var ROWS=[
+ {g:"California (CAISO)",col:"#149c8f",lab:"CAISO",lp:[72,318],st:["CA"],pt:[],b:"18.9 GW (mid-2026)",su:[1138,953,836,407,541],re:[905,871,942,711,1113],c:[
+   [-19.3,"dn2","","Summer output declined from 1,138 GWh (2021) to 541 GWh (2025)."],
+   [4.2,"flat","not significant","Spring/autumn output moved from 433 GWh (2021) to 548 GWh (2025); low, variable volumes yield no significant trend."],
+   [1.1,"flat","not significant","Winter output per heating degree day stood at 0.25 (winter 2022) and 0.29 (winter 2025), indicating no material shift."]]},
+ {g:"Texas (ERCOT)",col:"#7a5ccf",lab:"ERCOT",lp:[412,472],st:["TX"],pt:[],b:"7.8 GW to 13.9 GW (2025)",su:[7288,8052,11644,8776,7709],re:[6259,6275,6277,9524,10172],c:[
+   [1.3,"flat","not significant","Summer output per cooling degree day was 3.65 (2021) and 3.63 (2025); the 2023 spike reflected extreme summer temperatures."],
+   [11.5,"up2","","Spring/autumn output rose from 3,774 GWh (2021) to 5,872 GWh (2025), an increase of 56%."],
+   [14.1,"up2","","December–March output rose from 2,158 GWh (winter 2022) to 4,085 GWh (winter 2025)."]]},
+ {g:"Mid-Atlantic (PJM)",col:"#14315f",lab:"PJM",lp:[772,266],st:["PA","NJ","DE","MD","DC","VA","WV","OH"],pt:["IL","IN","KY","MI","NC","TN"],b:"~0.6 GW",su:[10141,9497,11361,11829,12605],re:[10287,11481,12334,14448,14483],c:[
+   [6.7,"up1","","Summer output rose from 10,141 GWh (2021) to 12,605 GWh (2025), increasing annually since 2022."],
+   [9.4,"up2","","Spring/autumn output rose from 6,387 GWh (2021) to 7,458 GWh (2025), following an 8,959 GWh peak in 2024."],
+   [9.5,"up2","","Winter output per heating degree day rose from 1.60 (winter 2022) to 1.78 (winter 2025)."]]}];
+var SEAS=["summer","spring and autumn","winter"],SHORT=["Summer","Spring/autumn","Winter"],usmap=document.getElementById("usmap"),rcards=document.getElementById("rcards"),gpanel=document.getElementById("gpanel"),tiles=[],cards=[],det,cells=[],selR=-1;
+function pct(a){var v=Math.round(100*a[4]/a[0]-100);return (v>0?"+":"−")+Math.abs(v)+"%";}
+function show(btn,r,i){cells.forEach(function(b){b.setAttribute("aria-pressed","false");});btn.setAttribute("aria-pressed","true");
+  var c=r.c[i];det.textContent=c[3];}
+function mini(r){var W=460,H=168,L=36,R=56,T=10,B=24,lo=25,hi=175,svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":r.g+": summer output and output in the other eight months, 2021 to 2025, 2021 set to 100"});
+  function x(i){return L+i*(W-L-R)/4;} function y(v){return T+(hi-v)*(H-T-B)/(hi-lo);}
+  [50,100,150].forEach(function(v){svg.appendChild(el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),"class":v===100?"base":"grid"}));svg.appendChild(el("text",{x:L-7,y:y(v)+4,"text-anchor":"end","class":"tick"},v));});
+  YEARS.forEach(function(yr,i){svg.appendChild(el("text",{x:x(i),y:H-7,"text-anchor":"middle","class":"tick"},yr));});
+  var ends=[];
+  [["su","#566989",2.2,"6 5","Summer"],["re",r.col,3.6,"","Other eight months"]].forEach(function(d){var g=r[d[0]],idx=g.map(function(v){return 100*v/g[0];});
+    var a={points:idx.map(function(v,i){return x(i)+","+y(v);}).join(" "),fill:"none",stroke:d[1],"stroke-width":d[2],"stroke-linejoin":"round"};if(d[3])a["stroke-dasharray"]=d[3];svg.appendChild(el("polyline",a));
+    idx.forEach(function(v,i){var c=el("circle",{cx:x(i),cy:y(v),r:i===4?5.5:4,fill:d[1],stroke:"#fff","stroke-width":2});c.setAttribute("data-tip",d[4]+", "+YEARS[i]+": "+g[i].toLocaleString("en-US")+" GWh");svg.appendChild(c);});
+    ends.push([y(idx[4]),Math.round(idx[4]-100)]);});
+  if(Math.abs(ends[0][0]-ends[1][0])<16){var mid=(ends[0][0]+ends[1][0])/2,up=ends[0][0]<ends[1][0]?0:1;ends[up][0]=mid-8;ends[1-up][0]=mid+8;}
+  ends.forEach(function(e){svg.appendChild(el("text",{x:x(4)+10,y:e[0]+5,"class":"val"},(e[1]>0?"+":"−")+Math.abs(e[1])+"%"));});
+  return svg;}
+function pick(ri){if(ri===selR)return;selR=ri;var r=ROWS[ri];
+  regG.forEach(function(g,j){g.style.opacity=j===ri?1:.6;g.setAttribute("class",j===ri?"rg sel":"rg");});
+  cards.forEach(function(c,j){c.setAttribute("aria-pressed",j===ri?"true":"false");c.style.borderColor=j===ri?ROWS[j].col:"transparent";});
+  gpanel.innerHTML="";cells=[];var h=document.createElement("h3"),dot=document.createElement("i");dot.style.background=r.col;h.appendChild(dot);h.appendChild(document.createTextNode(r.g));gpanel.appendChild(h);
+  var bt0=document.createElement("div");bt0.className="bat";bt0.textContent="Installed battery capacity: "+r.b;gpanel.appendChild(bt0);
+  var key=document.createElement("div");key.className="key";key.innerHTML='<span><i class="lk d"></i>Summer</span><span><i class="lk" style="border-top-color:'+r.col+'"></i>Non-summer</span><span style="color:var(--muted)">2021 = 100</span>';gpanel.appendChild(key);
+  gpanel.appendChild(mini(r));var ch=document.createElement("div");ch.className="chips";var first=null;
+  r.c.forEach(function(c,i){var bt=document.createElement("button");bt.type="button";bt.className=c[1]+" num";bt.textContent=(c[0]>0?"+":"−")+Math.abs(c[0]).toFixed(1)+"% / yr";
+    var sm=document.createElement("small");sm.textContent=SHORT[i]+(c[2]?" (statistically insignificant)":"");bt.appendChild(sm);bt.setAttribute("aria-pressed","false");bt.onclick=function(){show(bt,r,i);};cells.push(bt);ch.appendChild(bt);if(i===1)first=bt;});
+  gpanel.appendChild(ch);det=document.createElement("div");det.id="detail";det.setAttribute("aria-live","polite");gpanel.appendChild(det);show(first,r,1);
+  gpanel.style.animation="none";void gpanel.offsetWidth;gpanel.style.animation="rise .4s ease both";}
+var GEO={"AL":"M642,384L666,382L689,380L702,427L705,432L708,436L707,439L710,440L707,443L707,446L706,450L709,457L708,465L711,469L694,471L661,474L660,477L665,481L665,485L666,486L664,490L658,492L659,490L656,488L655,482L653,482L652,486L652,490L646,489L642,455L643,413L644,386L642,384Z","AK":"M99,570L103,565L105,569L101,570L99,570ZM93,575L99,571L103,571L105,573L99,578L97,577L95,580L93,575ZM44,547L50,547L51,551L48,552L44,547ZM31,601L34,600L38,596L40,598L37,601L31,601ZM51,505L59,501L66,500L65,504L71,505L74,504L71,500L73,498L67,496L66,492L59,484L62,481L67,481L70,479L72,475L75,471L78,471L82,468L87,468L89,465L94,466L95,469L99,468L101,469L101,470L104,472L109,471L114,473L119,473L123,474L126,472L133,474L147,547L151,547L155,545L155,547L162,552L164,555L167,552L167,548L169,546L176,552L181,554L193,565L200,567L203,573L201,578L198,575L193,574L192,571L189,570L190,568L188,565L183,563L182,560L178,557L176,557L171,551L175,558L173,557L168,559L162,556L160,554L153,552L153,549L151,551L141,550L135,552L126,547L124,545L119,547L121,553L119,554L114,554L111,559L109,560L105,560L107,557L105,556L107,552L107,549L112,544L109,544L106,546L102,553L100,557L96,560L96,562L100,564L96,567L96,569L90,572L86,576L86,578L82,579L77,586L71,586L67,589L63,589L63,588L61,591L56,592L53,594L47,595L49,592L57,590L62,585L66,585L75,579L81,573L82,566L84,563L80,565L78,563L76,566L73,562L71,561L65,564L64,558L66,557L64,551L63,552L58,553L53,547L54,545L54,541L53,542L51,538L53,536L54,534L57,530L59,527L61,526L64,528L67,525L71,525L73,523L72,517L74,516L73,514L68,517L61,515L59,516L55,514L54,509L56,509L52,507L51,505ZM25,603L29,599L31,600L25,603ZM34,518L39,518L42,521L45,522L41,524L39,521L34,518ZM-6,601L-1,601L-2,603L-6,601ZM-15,601L-13,599L-11,601L-15,601ZM-58,571L-55,572L-56,573L-58,571ZM185,573L185,570L187,570L194,576L196,580L190,578L189,576L185,573ZM180,567L182,565L185,564L189,567L186,569L184,569L184,572L183,572L180,567ZM175,556L178,557L181,563L180,566L179,563L175,556ZM174,565L175,563L177,563L180,568L181,573L176,568L175,565L174,565ZM169,561L172,558L175,559L177,563L174,562L174,565L169,561ZM121,555L124,550L124,551L121,555Z","AZ":"M145,407L149,407L151,404L150,401L147,400L148,395L148,392L152,389L154,386L154,380L157,377L160,376L163,374L160,370L158,363L156,359L157,356L159,353L158,345L159,342L159,338L160,331L163,331L167,331L168,335L170,335L173,331L176,313L203,318L239,324L265,328L251,424L247,456L208,450L172,429L142,412L143,409L145,407Z","CO":"M277,237L301,240L333,244L361,247L395,249L394,272L390,341L372,339L349,338L315,334L279,330L265,328L268,302L268,299L271,280L277,237Z","FL":"M794,604L795,602L800,598L805,600L796,604L794,604ZM711,469L714,475L766,471L767,476L770,476L770,471L769,466L770,465L775,466L780,466L783,476L787,486L795,500L806,514L805,517L807,522L812,529L815,537L820,544L822,549L823,554L824,575L822,574L821,580L822,583L822,587L819,589L820,586L807,590L805,588L805,585L801,578L798,576L793,574L792,575L789,571L788,566L785,563L780,559L781,555L780,552L779,553L780,556L778,557L773,551L769,546L766,543L771,533L765,530L764,532L767,534L767,537L765,537L762,533L762,527L764,521L764,517L761,512L762,510L759,505L755,505L750,500L746,498L745,495L743,494L740,491L732,487L727,487L726,490L726,492L723,492L716,497L712,498L714,501L710,499L707,500L708,497L706,494L696,488L689,486L681,486L668,489L664,490L666,486L665,485L665,481L660,477L661,474L694,471L711,469Z","GA":"M689,380L713,377L726,375L735,374L732,379L732,382L738,385L741,385L744,391L748,396L755,400L756,402L762,406L766,412L771,414L773,418L774,423L777,424L781,430L781,433L786,435L787,436L783,442L782,447L781,451L781,454L778,460L780,461L780,466L775,466L770,465L769,466L770,471L770,476L767,476L766,471L714,475L711,469L708,465L709,457L706,450L707,446L707,443L710,440L707,439L708,436L705,432L702,427L689,380Z","IN":"M640,230L642,231L647,231L652,228L686,224L686,225L688,247L693,284L691,286L694,292L691,292L688,295L685,294L683,295L684,298L681,301L680,304L677,305L676,312L674,313L670,311L669,309L666,312L666,314L662,315L661,313L657,316L655,319L651,316L648,317L647,315L647,318L645,317L639,320L638,317L640,312L639,310L642,309L645,303L645,300L647,298L646,293L643,288L645,284L640,230Z","KS":"M394,272L422,273L443,274L465,275L495,275L510,275L512,277L516,278L516,281L514,286L517,289L519,293L522,295L523,344L489,344L459,344L433,343L390,341L394,272Z","ME":"M931,119L933,117L934,119L931,119ZM910,150L905,145L895,114L891,102L892,101L895,103L894,99L897,99L895,96L897,92L899,90L898,89L900,86L898,83L898,76L900,74L899,67L906,48L909,48L910,51L912,52L917,49L920,48L920,46L923,46L930,50L937,74L939,80L945,80L945,83L946,84L946,87L949,90L952,88L957,95L955,99L953,99L950,106L947,104L946,107L944,110L941,110L941,113L939,114L937,110L935,111L937,115L936,118L935,115L932,114L931,110L930,114L929,120L930,123L926,126L924,128L921,129L920,132L918,131L915,134L915,137L913,138L913,142L911,143L910,150Z","MA":"M928,187L933,186L931,188L928,187ZM918,188L921,184L925,187L918,188ZM871,168L884,165L903,161L906,156L909,155L911,159L914,158L909,166L910,169L912,167L917,171L917,174L919,174L922,178L925,177L929,175L928,171L931,177L925,180L923,182L920,183L918,179L918,182L915,183L915,185L913,186L911,183L910,182L908,181L905,176L899,178L871,184L871,183L871,168Z","MN":"M479,71L511,71L511,62L516,64L518,73L518,76L520,77L524,77L525,78L531,79L532,81L536,80L540,78L544,79L548,80L548,82L551,82L553,87L555,84L558,84L559,86L563,87L566,91L571,90L575,86L577,86L578,89L588,88L592,91L594,90L596,91L590,94L582,98L579,99L573,106L570,109L565,114L559,119L560,121L559,120L556,122L556,136L551,139L548,144L548,147L551,150L550,154L550,162L549,166L554,170L557,170L559,173L564,175L565,178L570,182L572,182L576,187L576,193L549,194L516,195L491,195L491,154L487,152L484,147L489,142L489,140L489,131L487,128L486,123L485,102L481,89L481,81L481,78L479,71Z","NJ":"M849,246L850,244L851,241L855,239L855,237L861,231L854,226L853,224L851,223L850,221L852,216L850,214L855,204L870,209L869,216L869,217L867,218L867,221L871,222L872,225L873,237L870,247L867,251L865,257L863,259L863,254L859,254L852,250L849,246Z","NC":"M863,350L864,348L871,343L863,350ZM756,334L780,331L812,326L840,320L859,316L861,320L866,328L864,328L860,319L856,317L859,320L862,325L859,323L858,325L854,323L857,326L851,330L847,330L847,333L856,330L859,330L859,332L860,336L860,330L863,329L866,335L865,337L863,338L860,344L853,345L851,342L852,345L843,343L854,347L853,352L850,355L850,356L855,353L859,354L857,356L856,360L862,350L863,350L858,357L856,362L856,361L851,361L844,365L838,370L834,377L833,384L829,383L823,386L798,368L778,371L777,369L774,365L772,367L772,365L749,367L746,368L735,374L726,375L713,377L713,371L717,369L717,366L721,363L726,362L733,356L735,356L738,350L740,348L741,351L747,345L751,346L752,341L755,338L756,334Z","ND":"M377,66L404,68L421,69L445,70L479,71L481,78L481,81L481,89L485,102L486,123L487,128L489,131L489,140L460,139L443,139L412,137L392,136L371,134L377,66Z","OK":"M372,339L390,341L433,343L459,344L489,344L523,344L523,355L527,381L526,421L520,418L517,416L512,413L511,415L507,415L506,414L501,416L499,415L493,418L492,420L490,418L485,415L484,417L481,414L476,419L475,414L472,417L471,415L467,413L463,416L461,415L462,413L459,412L458,410L454,409L452,411L450,409L447,409L443,407L439,407L438,404L435,401L435,403L432,402L429,403L426,399L424,398L426,354L396,352L372,351L372,339Z","PA":"M756,209L768,200L769,206L800,201L825,196L841,192L843,195L847,197L850,202L854,203L855,204L850,214L852,216L850,221L851,223L853,224L854,226L861,231L855,237L855,239L851,241L847,242L845,245L816,251L782,257L765,260L761,239L756,209Z","SD":"M369,156L371,134L392,136L412,137L443,139L460,139L489,140L489,142L484,147L487,152L491,154L491,195L488,195L489,198L488,200L491,204L490,206L489,210L488,212L491,218L488,218L487,215L482,212L479,212L476,210L467,210L466,212L457,207L457,206L434,205L404,204L365,201L369,156Z","TX":"M372,351L396,352L426,354L424,398L426,399L429,403L432,402L435,403L435,401L438,404L439,407L443,407L447,409L450,409L452,411L454,409L458,410L459,412L462,413L461,415L463,416L467,413L471,415L472,417L475,414L476,419L481,414L484,417L485,415L490,418L492,420L493,418L499,415L501,416L506,414L507,415L511,415L512,413L517,416L520,418L526,421L529,423L532,422L535,423L535,435L535,458L540,463L540,467L542,469L545,476L546,480L546,484L542,490L543,493L543,502L539,507L541,510L535,511L522,517L527,513L522,514L524,509L518,511L517,514L520,515L520,519L516,523L515,524L522,518L523,519L517,523L510,530L492,539L489,542L485,544L480,548L475,555L472,562L470,566L470,574L473,587L474,592L472,582L470,576L470,569L472,560L480,546L486,542L489,541L489,540L484,542L482,540L482,544L479,546L477,545L474,547L477,547L474,553L473,552L469,552L470,555L473,556L469,564L467,563L465,566L469,566L468,576L469,583L472,588L471,592L474,593L474,595L470,596L470,598L467,597L464,593L461,593L452,592L447,589L443,588L440,585L434,584L431,574L428,570L428,567L427,564L428,559L425,556L423,555L420,552L419,548L416,544L412,541L410,534L406,526L405,522L403,519L399,516L398,513L394,511L393,509L390,506L386,506L383,505L378,505L373,503L372,505L366,505L364,510L361,517L359,517L357,522L353,521L348,517L345,516L343,514L337,511L330,504L328,498L328,492L325,487L325,483L323,480L316,475L312,470L309,468L306,463L302,460L299,454L296,452L294,449L295,447L318,449L339,451L363,453L365,430L367,408L371,351L372,351Z","WY":"M369,156L365,201L361,247L333,244L301,240L277,237L253,234L244,232L247,210L256,154L258,142L263,143L298,148L339,153L369,156Z","CT":"M871,184L899,178L902,191L902,193L900,193L893,197L885,198L882,203L878,205L874,208L872,206L876,203L874,201L871,184Z","MO":"M502,262L521,262L545,261L571,260L576,265L575,268L576,273L578,280L583,284L584,286L590,290L591,297L593,298L595,296L601,298L599,301L600,303L598,309L598,313L606,321L607,320L614,326L613,328L615,332L614,333L619,340L619,338L621,340L622,340L620,349L617,349L617,351L616,351L615,352L615,354L612,358L614,360L612,363L600,364L603,359L605,357L604,352L586,353L550,355L523,355L523,344L522,295L519,293L517,289L514,286L516,281L516,278L512,277L510,275L508,274L507,270L505,268L502,262Z","WV":"M733,295L738,293L738,290L740,290L739,285L741,280L744,283L746,281L745,278L746,273L748,273L750,269L752,271L754,269L758,263L760,256L759,252L761,247L760,243L759,241L761,239L765,260L782,257L784,269L787,266L790,261L792,262L794,257L797,259L800,258L802,255L805,253L808,255L811,254L811,256L814,260L813,265L803,259L803,266L797,277L794,275L792,283L790,286L787,285L784,283L784,287L780,294L780,297L777,302L776,305L778,306L777,309L774,312L773,310L769,314L767,313L767,315L761,318L758,316L755,320L753,320L750,319L747,315L747,313L744,313L741,311L740,309L736,306L734,302L733,295Z","IL":"M576,265L577,259L581,258L581,255L584,252L584,248L581,245L582,241L588,239L593,236L594,233L596,231L596,224L592,222L590,218L587,215L618,214L634,212L634,217L637,222L640,230L645,284L643,288L646,293L647,298L645,300L645,303L642,309L639,310L640,312L638,317L639,320L637,323L639,327L632,330L632,332L634,335L632,337L624,334L621,338L621,340L619,338L619,340L614,333L615,332L613,328L614,326L607,320L606,321L598,313L598,309L600,303L599,301L601,298L595,296L593,298L591,297L590,290L584,286L583,284L578,280L576,273L575,268L576,265Z","NM":"M265,328L279,330L315,334L349,338L372,339L372,351L371,351L367,408L365,430L363,453L339,451L318,449L295,447L294,449L296,452L264,448L263,458L247,456L251,424L265,328Z","AR":"M523,355L550,355L586,353L604,352L605,357L603,359L600,364L612,363L614,365L613,367L608,369L610,372L607,374L605,378L607,378L605,381L607,383L603,387L604,389L598,393L600,394L598,396L599,400L595,402L594,407L592,408L593,409L590,411L592,415L589,415L590,418L588,420L588,423L589,425L591,430L589,431L589,433L569,434L535,435L535,423L532,422L529,423L526,421L527,381L523,355Z","CA":"M77,374L81,377L81,380L79,378L77,374ZM75,384L78,390L76,389L75,384ZM57,355L63,359L57,357L57,355ZM50,355L54,355L55,358L52,358L50,355ZM33,160L46,164L62,168L84,175L100,179L83,246L157,356L156,359L158,363L160,370L163,374L160,376L157,377L154,380L154,386L152,389L148,392L148,395L147,400L150,401L151,404L149,407L145,407L99,402L98,398L99,394L99,388L97,382L92,376L86,370L85,371L82,369L83,367L82,362L76,362L70,357L69,354L65,349L59,348L55,345L49,344L46,340L49,335L48,333L50,328L46,325L47,321L45,319L43,315L42,313L37,300L35,296L36,289L38,289L40,286L38,281L35,281L31,274L33,271L32,267L33,261L35,261L35,266L38,270L39,265L36,262L37,259L36,257L39,256L38,253L36,254L36,257L33,260L29,255L26,253L28,250L27,243L24,240L23,236L20,229L22,227L21,219L24,216L24,209L22,202L18,197L19,193L27,184L28,179L31,173L32,166L30,164L33,160Z","DE":"M845,245L847,242L851,241L850,244L848,247L849,249L853,252L855,258L860,263L861,263L864,270L853,273L845,245Z","DC":"M826,267L827,265L830,267L828,270L826,267Z","HI":"M305,584L308,582L310,578L309,575L310,573L315,576L322,578L326,582L326,584L332,589L329,593L325,595L322,595L317,598L314,603L309,600L308,599L309,594L308,590L305,584ZM292,558L294,555L296,559L300,557L306,561L305,564L299,566L297,565L297,561L293,560L292,558ZM292,567L294,565L295,567L292,567ZM284,558L287,558L289,560L286,562L284,558ZM279,554L280,551L291,553L288,555L283,554L279,554ZM258,543L261,543L265,540L267,544L267,546L271,549L268,550L266,549L262,549L258,543ZM226,533L227,530L231,528L235,529L237,530L236,534L233,536L230,536L226,533ZM216,537L220,533L220,536L217,538L216,537Z","IA":"M491,195L516,195L549,194L576,193L577,196L579,199L577,202L578,207L580,211L586,212L587,215L590,218L592,222L596,224L596,231L594,233L593,236L588,239L582,241L581,245L584,248L584,252L581,255L581,258L577,259L576,265L571,260L545,261L521,262L502,262L500,259L501,255L499,245L499,242L496,240L497,234L494,230L491,218L488,212L489,210L490,206L491,204L488,200L489,198L488,195L491,195Z","KY":"M621,340L621,338L624,334L632,337L634,335L632,332L632,330L639,327L637,323L639,320L645,317L647,318L647,315L648,317L651,316L655,319L657,316L661,313L662,315L666,314L666,312L669,309L670,311L674,313L676,312L677,305L680,304L681,301L684,298L683,295L685,294L688,295L691,292L694,292L691,286L693,284L694,283L696,285L699,283L701,285L704,290L710,290L714,293L716,291L721,292L723,292L727,288L728,292L731,292L733,295L734,302L736,306L740,309L741,311L744,313L747,313L741,320L735,325L735,326L733,328L733,330L730,332L729,334L720,339L704,341L692,341L681,343L672,343L645,346L641,345L641,350L617,351L617,349L620,349L622,340L621,340Z","MD":"M782,257L816,251L845,245L853,273L864,270L863,280L856,283L855,284L852,285L851,282L848,276L848,279L846,279L841,274L842,271L846,271L840,268L842,266L841,264L839,266L839,262L841,263L842,260L839,259L840,255L842,253L843,249L841,250L842,252L839,254L837,254L838,257L836,259L838,263L836,269L838,274L841,277L840,279L843,282L844,284L838,281L835,282L831,280L830,278L827,280L825,278L827,274L828,270L830,267L827,265L826,267L818,264L819,262L814,260L811,256L811,254L808,255L805,253L802,255L800,258L797,259L794,257L792,262L790,261L787,266L784,269L782,257Z","MI":"M677,131L682,132L680,133L677,131ZM662,139L663,135L665,138L662,139ZM652,228L655,224L659,216L660,210L660,205L659,198L652,184L654,180L652,175L655,168L655,160L657,159L657,155L661,154L664,148L665,151L664,156L665,157L666,152L666,158L668,153L667,146L670,143L674,142L672,141L670,138L673,134L675,133L681,135L685,135L687,138L690,138L695,140L697,140L701,147L699,146L699,149L701,150L702,154L702,162L699,166L699,169L695,171L694,177L695,179L699,180L705,171L710,168L713,169L715,172L718,181L719,186L722,191L721,200L719,202L719,199L716,199L715,207L712,210L713,213L710,217L708,222L686,225L686,224L652,228ZM601,92L602,91L610,86L614,84L610,89L605,91L603,93L601,92ZM585,123L591,120L594,117L601,116L605,112L607,112L608,109L613,106L615,103L619,101L624,100L626,101L622,102L615,112L616,117L619,112L624,112L628,114L633,121L644,121L652,115L662,114L665,112L670,111L669,113L670,118L673,118L676,117L676,118L679,116L683,115L684,121L682,123L686,124L687,126L690,126L690,124L693,124L695,126L694,128L685,127L681,129L676,127L674,131L671,128L666,127L663,127L661,130L657,132L653,131L651,133L650,135L645,139L648,134L644,135L643,138L638,140L632,153L630,151L631,148L627,147L628,144L628,140L622,137L623,135L612,134L607,131L590,128L588,124L585,123Z","MS":"M589,433L589,431L591,430L589,425L588,423L588,420L590,418L589,415L592,415L590,411L593,409L592,408L594,407L595,402L599,400L598,396L600,394L598,393L604,389L603,387L619,386L642,384L644,386L643,413L642,455L646,489L644,491L636,490L627,494L625,495L622,493L621,489L618,485L619,477L583,479L584,478L582,473L585,473L583,470L585,470L584,467L586,466L587,461L590,457L592,455L593,453L590,451L595,448L593,446L591,445L593,442L590,441L592,439L590,439L591,436L589,433Z","MT":"M198,39L233,46L265,52L303,57L326,60L340,62L364,65L377,66L371,134L369,156L339,153L298,148L263,143L258,142L256,154L254,151L253,148L250,148L250,151L243,150L239,150L237,148L235,151L228,149L227,152L225,149L224,142L221,141L219,139L220,134L219,132L217,127L216,123L217,121L215,118L212,121L208,123L205,120L206,117L206,115L209,114L208,109L211,102L213,96L209,96L208,93L205,90L205,88L202,82L201,80L198,78L195,74L197,69L193,62L198,39Z","NH":"M886,111L887,105L888,103L891,102L895,114L905,145L910,150L909,155L906,156L903,161L884,165L882,163L882,158L881,146L883,133L882,128L885,126L888,122L888,119L886,117L887,113L886,111Z","NY":"M869,217L868,220L867,221L867,218L869,217ZM768,200L776,192L778,189L780,186L777,182L775,176L784,172L792,170L796,170L800,172L802,171L809,169L813,167L817,162L819,161L819,158L817,154L819,152L815,150L815,146L820,141L822,138L829,128L832,124L845,121L858,118L859,127L861,129L862,134L861,140L864,145L864,149L866,148L867,150L870,166L871,168L871,183L871,184L874,201L876,203L872,206L874,208L874,211L877,208L882,208L883,207L891,204L895,200L900,202L903,199L896,206L886,213L878,217L874,218L872,219L869,216L870,209L855,204L854,203L850,202L847,197L843,195L841,192L825,196L800,201L769,206L768,200Z","OH":"M686,225L708,222L715,224L718,225L719,224L723,227L726,227L733,223L738,223L742,218L748,213L756,209L761,239L759,241L760,243L761,247L759,252L760,256L758,263L754,269L752,271L750,269L748,273L746,273L745,278L746,281L744,283L741,280L739,285L740,290L738,290L738,293L733,295L731,292L728,292L727,288L723,292L721,292L716,291L714,293L710,290L704,290L701,285L699,283L696,285L694,283L693,284L688,247L686,225Z","OR":"M71,70L74,74L77,74L80,77L80,80L79,87L86,91L94,90L98,91L103,93L103,95L112,94L114,95L118,96L123,95L131,95L136,96L139,95L171,102L172,107L175,109L176,112L171,118L169,122L167,124L164,129L162,130L157,137L158,140L161,141L162,143L158,150L149,191L122,185L100,179L84,175L62,168L46,164L33,160L31,157L32,149L34,146L33,140L35,137L38,131L43,126L45,121L53,103L54,99L57,92L61,81L62,75L64,74L64,69L65,71L71,70Z","TN":"M612,363L614,360L612,358L615,354L615,352L616,351L617,351L641,350L641,345L645,346L672,343L681,343L692,341L704,341L720,339L727,338L756,334L755,338L752,341L751,346L747,345L741,351L740,348L738,350L735,356L733,356L726,362L721,363L717,366L717,369L713,371L713,377L689,380L666,382L642,384L619,386L603,387L607,383L605,381L607,378L605,378L607,374L610,372L608,369L613,367L614,365L612,363Z","UT":"M198,201L200,202L247,210L244,232L253,234L277,237L271,280L268,299L268,302L265,328L239,324L203,318L176,313L176,311L198,201Z","VA":"M855,284L856,283L863,280L861,284L858,288L859,292L857,301L855,304L853,301L853,292L856,286L855,284ZM747,313L747,315L750,319L753,320L755,320L758,316L761,318L767,315L767,313L769,314L773,310L774,312L777,309L778,306L776,305L777,302L780,297L780,294L784,287L784,283L787,285L790,286L792,283L794,275L797,277L803,266L803,259L813,265L814,260L819,262L818,264L826,267L828,270L827,274L825,275L825,279L826,281L830,279L832,283L838,283L840,285L846,287L845,289L846,293L842,295L846,295L848,300L845,299L846,303L849,305L847,309L843,306L842,304L840,305L846,310L849,310L849,308L855,308L859,316L840,320L812,326L780,331L756,334L727,338L720,339L729,334L730,332L733,330L733,328L735,326L735,325L741,320L747,313Z","WA":"M95,31L99,28L99,31L96,32L97,33L97,37L100,37L98,39L96,36L97,33L95,31ZM91,21L96,20L98,22L96,27L92,24L91,21ZM184,36L178,59L171,92L170,94L171,98L171,102L139,95L136,96L131,95L123,95L118,96L114,95L112,94L103,95L103,93L98,91L94,90L86,91L79,87L80,80L80,77L77,74L74,74L71,70L69,69L66,69L64,65L66,60L66,63L67,60L70,59L66,57L67,55L71,54L67,51L67,45L67,43L68,34L66,30L66,23L70,20L77,27L81,28L87,31L89,31L90,33L95,33L95,38L92,41L88,44L92,43L97,39L95,46L92,52L96,52L96,47L98,42L102,38L101,33L98,34L99,32L101,31L98,25L101,27L102,21L99,19L99,15L100,14L115,19L140,25L166,32L184,36Z","WI":"M560,121L563,121L568,120L576,115L580,116L578,119L577,123L580,120L585,123L588,124L590,128L607,131L612,134L623,135L622,137L628,140L628,144L627,147L631,148L630,151L632,153L632,156L629,157L626,166L628,166L631,163L633,159L636,157L638,151L642,148L641,152L639,155L635,165L635,170L635,174L633,176L632,181L633,185L631,195L632,201L634,206L634,212L618,214L587,215L586,212L580,211L578,207L577,202L579,199L577,196L576,193L576,187L572,182L570,182L565,178L564,175L559,173L557,170L554,170L549,166L550,162L550,154L551,150L548,147L548,144L551,139L556,136L556,122L559,120L560,121Z","NE":"M365,201L404,204L434,205L457,206L457,207L466,212L467,210L476,210L479,212L482,212L487,215L488,218L491,218L494,230L497,234L496,240L499,242L499,245L501,255L500,259L502,262L505,268L507,270L508,274L510,275L495,275L465,275L443,274L422,273L394,272L395,249L361,247L365,201Z","SC":"M735,374L746,368L749,367L772,365L772,367L774,365L777,369L778,371L798,368L823,386L820,388L816,392L813,399L814,404L811,408L808,408L807,411L803,415L801,419L795,423L792,424L793,427L790,429L786,433L786,435L781,433L781,430L777,424L774,423L773,418L771,414L766,412L762,406L756,402L755,400L748,396L744,391L741,385L738,385L732,382L732,379L735,374Z","ID":"M171,102L171,98L170,94L171,92L178,59L184,36L198,39L193,62L197,69L195,74L198,78L201,80L202,82L205,88L205,90L208,93L209,96L213,96L211,102L208,109L209,114L206,115L206,117L205,120L208,123L212,121L215,118L217,121L216,123L217,127L219,132L220,134L219,139L221,141L224,142L225,149L227,152L228,149L235,151L237,148L239,150L243,150L250,151L250,148L253,148L254,151L256,154L247,210L200,202L198,201L160,193L149,191L158,150L162,143L161,141L158,140L157,137L162,130L164,129L167,124L169,122L171,118L176,112L175,109L172,107L171,102Z","NV":"M100,179L122,185L149,191L160,193L198,201L176,311L176,313L173,331L170,335L168,335L167,331L163,331L160,331L159,338L159,342L158,345L159,353L157,356L83,246L100,179Z","VT":"M858,118L874,114L886,111L887,113L886,117L888,119L888,122L885,126L882,128L883,133L881,146L882,158L882,163L884,165L871,168L870,166L867,150L866,148L864,149L864,145L861,140L862,134L861,129L859,127L858,118Z","LA":"M629,498L631,495L632,498L629,498ZM577,511L580,511L583,512L580,514L577,511ZM535,435L569,434L589,433L591,436L590,439L592,439L590,441L593,442L591,445L593,446L595,448L590,451L593,453L592,455L590,457L587,461L586,466L584,467L585,470L583,470L585,473L582,473L584,478L583,479L619,477L618,485L621,489L622,493L625,495L619,499L619,501L621,501L624,502L626,498L628,501L630,499L631,502L628,503L627,507L623,508L623,510L626,513L632,514L635,518L634,522L632,520L629,524L631,519L624,516L620,515L613,521L610,516L608,515L605,518L601,523L598,520L595,520L590,517L592,516L595,518L594,516L592,514L590,515L590,513L588,514L584,508L579,509L579,506L574,508L573,508L575,511L571,513L565,512L554,508L548,508L541,510L539,507L543,502L543,493L542,490L546,484L546,480L545,476L542,469L540,467L540,463L535,458L535,435Z","RI":"M911,183L913,186L909,188L911,183ZM902,193L902,191L899,178L905,176L908,181L910,182L907,181L908,188L908,191L902,193Z"};
+var regG=[],inReg={};ROWS.forEach(function(r){r.st.concat(r.pt).forEach(function(a){inReg[a]=1;});});
+Object.keys(GEO).forEach(function(a){if(!inReg[a])usmap.appendChild(el("path",{d:GEO[a],"class":"land"}));});
+ROWS.forEach(function(r,j){var g=el("g",{"class":"rg"});
+  r.pt.forEach(function(a){g.appendChild(el("path",{d:GEO[a],fill:r.col,"fill-opacity":.32}));});
+  r.st.forEach(function(a){g.appendChild(el("path",{d:GEO[a],fill:r.col}));});
+  g.appendChild(el("text",{x:r.lp[0],y:r.lp[1],style:r.lab==="CAISO"?"font-size:17px;letter-spacing:.02em":""},r.lab));g.addEventListener("click",function(){pick(j);});usmap.appendChild(g);regG.push(g);});
+ROWS.forEach(function(r,j){var b=document.createElement("button");b.type="button";var nm=document.createElement("b"),dot=document.createElement("i");dot.style.background=r.col;nm.appendChild(dot);nm.appendChild(document.createTextNode(r.g));
+  b.appendChild(nm);b.appendChild(document.createTextNode("Summer "+pct(r.su)));b.appendChild(document.createElement("br"));b.appendChild(document.createTextNode("Non-summer "+pct(r.re)));
+  b.setAttribute("aria-pressed","false");b.onclick=function(){pick(j);};rcards.appendChild(b);cards.push(b);});
+pick(1);
+
+/* ---- slide 4: generating hours in July, 14 Pennsylvania steam units (EPA hourly records); "start-length" in hours from 1 July ---- */
+var SRAW={2021:"Brunner Island 1:0-21 109-85 272-209 602-5 622-96 / Brunner Island 2:0-25 93-125 265-121 462-40 558-135 / Brunner Island 3:0-63 123-283 416-4 432-4 441-2 450-224 / Eddystone 3:154-10 299-6 318-14 / Eddystone 4:347-7 366-15 / Martins Creek 3:116-27 148-18 278-16 326-32 604-18 630-15 / Martins Creek 4:116-52 301-35 342-15 368-12 596-25 628-17 / New Castle 3:82-11 105-13 128-14 153-14 339-19 440-14 464-13 607-14 632-14 657-13 / New Castle 4:9-14 101-18 124-19 151-17 177-14 201-14 271-14 296-14 320-14 342-16 368-14 438-16 462-16 513-13 537-14 561-14 585-13 609-13 630-17 655-16 681-14 / New Castle 5:77-16 103-15 126-17 148-17 175-14 272-14 318-16 344-9 355-4 559-16 653-17 / Shawville 1:119-25 147-19 336-21 598-26 629-19 653-19 / Shawville 2:0-1 134-9 153-14 286-1 344-14 607-16 631-16 655-15 / Shawville 3:5-17 93-96 261-26 335-24 364-19 435-20 462-17 552-24 601-21 628-41 / Shawville 4:0-20 116-1 118-71 262-24 316-18 341-18 365-18 435-19 460-18 551-24 600-70",
+ 2025:"Brunner Island 1:0-51 120-142 314-60 375-60 528-211 / Brunner Island 2:0-660 / Brunner Island 3:0-353 550-6 561-183 / Eddystone 3:658-40 / Eddystone 4:689-8 / Martins Creek 3:0-505 529-215 / Martins Creek 4:0-72 102-17 123-93 239-91 649-90 / New Castle 3:0-744 / New Castle 4:0-744 / New Castle 5:0-216 443-301 / Shawville 1:0-744 / Shawville 2:0-236 240-15 265-105 372-350 / Shawville 3:0-744 / Shawville 4:0-242 490-254"},
+ SD={},ROWN=["Martins Creek 3","Martins Creek 4","Brunner Island 1","Brunner Island 2","Brunner Island 3","Shawville 1","Shawville 2","Shawville 3","Shawville 4","New Castle 3","New Castle 4","New Castle 5","Eddystone 3","Eddystone 4"],
+ SSTAT={2021:[["752","start-ups, full year",""],["36 hours","mean run, full year",""],["4.3 TWh","output, full year",""]],2025:[["257","start-ups, full year","−66%"],["170 hours","mean run, ~7 days","4.7×"],["8.8 TWh","output, full year","~2×"]]};
+[2021,2025].forEach(function(y){SD[y]={};SRAW[y].split(" / ").forEach(function(u){var q=u.split(":");SD[y][q[0]]=q[1].split(" ").map(function(r){return r.split("-").map(Number);});});});
+var sc=document.getElementById("strip"),sx=sc.getContext("2d"),SYR=2025,sp=1,sraf=0,sW=0,sH=0,RH=12,stimer=0,s3=document.getElementById("s3");
+var GRP=[["Martins Creek",[3,4]],["Brunner Island",[1,2,3]],["Shawville",[1,2,3,4]],["New Castle",[3,4,5]],["Eddystone",[3,4]]],GAP=5,BH=8;
+function sfit(){var w=sc.clientWidth,d=window.devicePixelRatio||1;if(!w)return;RH=window.innerHeight<800?10:12;sW=w;sH=24+ROWN.length*RH+(GRP.length-1)*GAP+26;sc.style.height=sH+"px";sc.width=Math.round(w*d);sc.height=Math.round(sH*d);sx.setTransform(d,0,0,d,0,0);}
+function pill(x,y,w,h,r){r=Math.min(r,w/2,h/2);sx.beginPath();if(sx.roundRect)sx.roundRect(x,y,w,h,r);else sx.rect(x,y,w,h);sx.fill();}
+function sdraw(){if(!sW)return;var Lx=Math.min(150,sW*.34),Wd=sW-Lx-4,F="px Inter,system-ui,sans-serif",y=24,d;sx.clearRect(0,0,sW,sH);sx.textBaseline="middle";
+  sx.font="600 11"+F;sx.fillStyle="#7a8cab";sx.textAlign="left";[1,8,15,22,29].forEach(function(dd){sx.fillText(dd===1?"1 JULY":String(dd),Lx+(dd-1)*24/744*Wd+2,9);});
+  GRP.forEach(function(g,gi){var y0=y;g[1].forEach(function(u){var nm=g[0]+" "+u;sx.fillStyle="#e4ecf6";pill(Lx,y,Wd,BH,BH/2);
+      var gr=sx.createLinearGradient(0,y,0,y+BH);gr.addColorStop(0,"#f0a15f");gr.addColorStop(1,"#d9722e");sx.fillStyle=gr;
+      (SD[SYR][nm]||[]).forEach(function(r){var x0=r[0]/744*Wd,x1=Math.min((r[0]+r[1])/744,sp)*Wd;if(x1>x0)pill(Lx+x0,y,Math.max(2,x1-x0),BH,BH/2);});
+      sx.fillStyle="#8a9ab5";sx.font="600 10.5"+F;sx.textAlign="right";sx.fillText(u,Lx-8,y+BH/2+.5);y+=RH;});
+    sx.fillStyle="#14315f";sx.font="700 12"+F;sx.textAlign="right";sx.fillText(g[0],Lx-26,(y0+y-RH+BH)/2+.5);y+=GAP;});
+  sx.strokeStyle="rgba(255,255,255,.75)";sx.lineWidth=1;for(d=1;d<31;d++){var X=Math.round(Lx+d*24/744*Wd)+.5;sx.beginPath();sx.moveTo(X,22);sx.lineTo(X,y-GAP-RH+BH+2);sx.stroke();}
+  var by=y-GAP+8,bw=Math.max(4,4/744*Wd);sx.fillStyle="#1f7ad1";pill(Lx,by,bw,BH+1,2);sx.fillStyle="#14315f";sx.font="600 11.5"+F;sx.textAlign="left";sx.fillText("A four-hour battery, drawn to the same scale",Lx+bw+9,by+BH/2+1);}
+function setYr(y,anim){SYR=y;press(y===2021?y21:y25,y===2021?y25:y21);s3.innerHTML="";SSTAT[y].forEach(function(t){var d=document.createElement("div"),b=document.createElement("b");b.textContent=t[0];d.appendChild(b);if(t[2]){var em=document.createElement("em");em.textContent=t[2];d.appendChild(em);}var sp2=document.createElement("span");sp2.textContent=t[1];d.appendChild(sp2);s3.appendChild(d);});
+  cancelAnimationFrame(sraf);if(!anim||calm){sp=1;sdraw();return;}var t0=null;(function st(ts){if(!t0)t0=ts;var q=Math.min(1,(ts-t0)/900);sp=1-Math.pow(1-q,2);sdraw();if(q<1)sraf=requestAnimationFrame(st);})(performance.now());}
+var y21=document.getElementById("y-2021"),y25=document.getElementById("y-2025");
+y21.onclick=function(){clearTimeout(stimer);setYr(2021,true);}; y25.onclick=function(){clearTimeout(stimer);setYr(2025,true);};
+function sIntro(){clearTimeout(stimer);sfit();if(calm){setYr(2025,false);return;}setYr(2021,true);stimer=setTimeout(function(){setYr(2025,true);},1900);}
+window.addEventListener("resize",function(){sfit();sdraw();});
+
+/* ---- slide 4b: share of 2025 steam output within the first D hours of each run (EPA hourly records) ---- */
+var HG=[2,4,6,8,10,12,16,20,24,36,48,60,72,84,100,120,150,200,250,300],COV={"Pennsylvania steam units":[0,0,1,1,2,3,5,7,9,14,19,24,28,32,37,43,50,60,67,74],"Texas steam units":[1,4,7,11,13,16,19,22,24,32,38,44,49,53,58,63,69,76,81,85]},
+    hrs=document.getElementById("hrs"),hv=document.getElementById("hv"),cov=document.getElementById("cov"),covp=[];
+Object.keys(COV).forEach(function(k,n){var w=document.createElement("div");w.className="ring";var sv=el("svg",{viewBox:"0 0 120 120",role:"img"});
+  if(!n){var df=el("defs",{}),lg=el("linearGradient",{id:"rg",x1:0,y1:0,x2:1,y2:1});lg.appendChild(el("stop",{offset:0,"stop-color":"#f0a15f"}));lg.appendChild(el("stop",{offset:1,"stop-color":"#d9722e"}));df.appendChild(lg);sv.appendChild(df);}
+  sv.appendChild(el("circle",{cx:60,cy:60,r:48,fill:"none",stroke:"#e3ebf5","stroke-width":13}));
+  var arc=el("circle",{cx:60,cy:60,r:48,fill:"none",stroke:"url(#rg)","stroke-width":13,"stroke-linecap":"round","stroke-dasharray":"0 302",transform:"rotate(-90 60 60)"});sv.appendChild(arc);
+  var tx=el("text",{x:60,y:69,"text-anchor":"middle"},"");sv.appendChild(tx);w.appendChild(sv);var lb=document.createElement("div");lb.textContent=k.replace(" steam units","");var sm=document.createElement("small");sm.textContent="steam units";lb.appendChild(sm);w.appendChild(lb);cov.appendChild(w);covp.push([COV[k],arc,tx]);});
+function setH(){var i=+hrs.value,h=HG[i];hv.textContent=h+" hours"+(h>=24?" ("+(h/24).toFixed(h%24?1:0)+" days)":"");
+  covp.forEach(function(p){var v=p[0][i];p[1].setAttribute("stroke-dasharray",(v<1?0:301.6*v/100)+" 302");p[2].textContent=(v<1?"<1":v)+"%";});hrs.style.setProperty("--f",i/19);hrs.setAttribute("aria-valuetext",h+" hours");
+  var f=function(v){return v<1?"under 1%":"~"+v+"%";};document.getElementById("covline").textContent="A "+h+"-hour system could displace "+f(covp[0][0][i])+" of Pennsylvania's 2025 steam output and "+f(covp[1][0][i])+" of Texas's.";}
+var TABS=["run","try","when"];TABS.forEach(function(k){document.getElementById("t-"+k).onclick=function(){TABS.forEach(function(q){var on=q===k;document.getElementById("t-"+q).setAttribute("aria-selected",on?"true":"false");document.getElementById("p-"+q).hidden=!on;});
+  if(k==="run"){sfit();sdraw();}var pn=document.getElementById("p-"+k);pn.style.animation="none";void pn.offsetWidth;pn.style.animation="rise .35s ease both";};});
+hrs.addEventListener("input",setH);setH();
+
+/* ---- slide 5: takeaway cards turn over to show what each one means ---- */
+[].forEach.call(document.querySelectorAll(".th-it"),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll(".th-it"),function(x){x.setAttribute("aria-pressed","false");});b.setAttribute("aria-pressed","true");var d=document.getElementById("thdet");d.textContent=b.getAttribute("data-d");d.style.setProperty("--dc",b.getAttribute("data-c")==="sky"?"var(--sky)":"var(--heat)");d.classList.remove("sw");void d.offsetWidth;d.classList.add("sw");};});
+[].forEach.call(document.querySelectorAll(".tk"),function(c){var b=c.querySelector(".tkbtn");b.onclick=function(){var was=c.classList.contains("open");[].forEach.call(document.querySelectorAll(".tk.open"),function(x){x.classList.remove("open");var q=x.querySelector(".tkbtn");q.textContent="What it means";q.setAttribute("aria-expanded","false");});
+  if(!was){c.classList.add("open");b.textContent="Back";b.setAttribute("aria-expanded","true");}};});
+
+/* ---- text on demand ---- */
+[].forEach.call(document.querySelectorAll(".facts"),function(col){var facts=[].slice.call(col.querySelectorAll(".fact"));
+  facts.forEach(function(f,i){var head=f.querySelector("b,h3");if(!head)return;var more=document.createElement("div"),inner=document.createElement("div");more.className="more";more.appendChild(inner);
+    [].slice.call(f.childNodes).forEach(function(n){if(n===head)return;if(n.nodeType===3||n.tagName==="P"){if(n.textContent.trim())inner.appendChild(n);else f.removeChild(n);}});
+    var btn=document.createElement("button");btn.type="button";btn.className="fhead";btn.setAttribute("aria-expanded","false");f.insertBefore(btn,head);
+    if(head.tagName==="H3"){var sp=document.createElement("span");sp.className="h";sp.textContent=head.textContent;btn.appendChild(sp);f.removeChild(head);}else btn.appendChild(head);
+    var ic=document.createElement("span");ic.className="pm";ic.setAttribute("aria-hidden","true");btn.appendChild(ic);f.insertBefore(more,btn.nextSibling);
+    btn.onclick=function(){var was=f.classList.contains("open");facts.forEach(function(g){g.classList.remove("open");var b=g.querySelector(".fhead");if(b)b.setAttribute("aria-expanded","false");});
+      if(!was){f.classList.add("open");btn.setAttribute("aria-expanded","true");}};
+    if(i===0){f.classList.add("open");btn.setAttribute("aria-expanded","true");}});
+  var hint=document.createElement("div");hint.className="hint";hint.textContent="Select any item for detail.";col.appendChild(hint);});
+[].forEach.call(document.querySelectorAll(".card>.src"),function(d){var det=document.createElement("details"),sum=document.createElement("summary"),body=document.createElement("div");det.className="src";
+  sum.textContent="Data & methodology";det.appendChild(sum);while(d.firstChild)body.appendChild(d.firstChild);det.appendChild(body);d.parentNode.replaceChild(det,d);});
+
+/* ---- deck navigation ---- */
+var deck=document.getElementById("deck"),slides=[].slice.call(deck.children),ids=slides.map(function(s){return s.id;}),cur=0,
+    dots=document.getElementById("dots"),prev=document.getElementById("prev"),next=document.getElementById("next"),count=document.getElementById("count"),
+    calm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var NAMES=["Question","Asset Mix","Seasonality","Duration","Thesis"];
+slides.forEach(function(s,i){var b=document.createElement("button");b.textContent=NAMES[i];b.setAttribute("aria-label","Slide "+(i+1)+": "+NAMES[i]);b.onclick=function(){go(i,true);};dots.appendChild(b);});
+/* count-up numbers and the title race */
+function countUp(root){[].forEach.call(root.querySelectorAll("[data-count]"),function(e){var v=+e.getAttribute("data-count"),d=+e.getAttribute("data-dec")||0,pre=e.getAttribute("data-pre")||"",suf=e.getAttribute("data-suf")||"",t0=null;
+  if(calm){e.textContent=pre+v.toFixed(d)+suf;return;}
+  function st(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/900),q=1-Math.pow(1-p,3);e.textContent=pre+(v*q).toFixed(d)+suf;if(p<1)requestAnimationFrame(st);}requestAnimationFrame(st);});}
+/* ---- title scene: one week on a grid, drawn in isometric blocks (illustration of the pattern, not a simulation) ---- */
+var cv=document.getElementById("scene"),cx=cv.getContext("2d"),SW=0,SH=0,U=1,OX=0,OY=0,T=57,last=0,playing=true,smoke=[],ph=document.getElementById("ph"),playB=document.getElementById("play");
+function fit(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;SW=r.width;SH=r.height;cv.width=Math.round(SW*d);cv.height=Math.round(SH*d);cx.setTransform(d,0,0,d,0,0);U=Math.min(SW/23,SH/14.2);OX=SW/2-1.3*U;OY=1.3*U;}
+function P(x,y,z){return [OX+(x-y)*0.866*U,OY+(x+y)*0.5*U-(z||0)*U];}
+function mix(a,b,t){return "rgb("+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*t);}).join(",")+")";}
+function poly(pts,fill){cx.beginPath();pts.forEach(function(p,i){if(i)cx.lineTo(p[0],p[1]);else cx.moveTo(p[0],p[1]);});cx.closePath();cx.fillStyle=fill;cx.fill();}
+function box(x,y,z,w,d,h,top,left,right){poly([P(x,y+d,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x,y+d,z)],left);poly([P(x+w,y,z+h),P(x+w,y+d,z+h),P(x+w,y+d,z),P(x+w,y,z)],right);poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],top);}
+function along(path,f){var L=[],tot=0,i;for(i=1;i<path.length;i++){var l=Math.abs(path[i][0]-path[i-1][0])+Math.abs(path[i][1]-path[i-1][1]);L.push(l);tot+=l;}var d=f*tot;
+  for(i=0;i<L.length;i++){if(d<=L[i]){var q=d/L[i];return P(path[i][0]+(path[i+1][0]-path[i][0])*q,path[i][1]+(path[i+1][1]-path[i][1])*q,.05);}d-=L[i];}return P(path[path.length-1][0],path[path.length-1][1],.05);}
+var LN=[[[4.9,4.7],[4.9,6.3]],[[3.6,5.4],[4.2,5.4],[4.2,6.3]],[[9.6,4.6],[8.9,4.6],[8.9,7.1],[8.2,7.1]]],LC=["#f2b632","#1f7ad1","#d9722e"];
+function draw(dt){var h=T%24,day=Math.max(0,Math.min(1,Math.sin((h-6)/14*Math.PI)*1.7)),n=(h<6||h>20)?1:1-day,solar=h>7&&h<19?Math.sin((h-7)/12*Math.PI):0,
+    lvl=h<10?0:h<16?(h-10)/6:h<19?1:h<23?1-(h-19)/4:0,bat=h>=19&&h<23?1:0,steam=h>=8&&h<23?1:.55,out=[solar,bat,steam],i,j,k;
+  var g=cx.createLinearGradient(0,0,0,SH);g.addColorStop(0,mix([226,239,252],[14,32,78],n));g.addColorStop(1,mix([207,225,246],[9,22,54],n));cx.fillStyle=g;cx.fillRect(0,0,SW,SH);
+  box(0,0,-.35,14,10.4,.35,mix([247,250,253],[38,58,104],n),mix([205,217,232],[22,38,76],n),mix([222,231,242],[28,46,88],n));
+  for(i=0;i<5;i++)for(j=0;j<7;j++)box(.6+j*.82,.6+i*.82,0,.64,.64,.09,mix([28,48,104],[63,134,232],solar*.9+.1*day),"#1a2c5e","#22386f");
+  for(k=0;k<3;k++){var bx=.7+k*.95;box(bx,4.85,0,.7,1.1,.8,mix([255,255,255],[150,168,200],n),mix([226,233,242],[92,110,150],n),mix([240,244,249],[110,128,166],n));
+    poly([P(bx+.12,5.95,.1),P(bx+.58,5.95,.1),P(bx+.58,5.95,.1+.6*lvl),P(bx+.12,5.95,.1+.6*lvl)],"#1f7ad1");}
+  cx.lineWidth=Math.max(1.5,U*.09);cx.lineJoin="round";LN.forEach(function(p,q){cx.beginPath();p.forEach(function(v,m){var s=P(v[0],v[1],.02);if(m)cx.lineTo(s[0],s[1]);else cx.moveTo(s[0],s[1]);});cx.strokeStyle=mix([186,200,220],[70,92,140],n);cx.stroke();
+    if(out[q]>0)for(m=0;m<4;m++){var s2=along(p,(T*.9+m/4)%1);cx.beginPath();cx.arc(s2[0],s2[1],U*(.13+.07*out[q]),0,6.3);cx.fillStyle=LC[q];cx.fill();}});
+  var m;box(9.6,3.4,0,3.2,2.4,1.5,mix([214,208,200],[96,104,128],n),mix([176,168,158],[58,66,92],n),mix([196,189,180],[74,82,108],n));
+  for(i=0;i<5;i++)poly([P(9.9+i*.6,5.8,.5),P(10.2+i*.6,5.8,.5),P(10.2+i*.6,5.8,.95),P(9.9+i*.6,5.8,.95)],mix([150,140,128],[255,176,96],n));
+  box(10.2,3.8,1.5,1.3,1.3,1.3,mix([200,193,184],[86,94,118],n),mix([164,156,146],[52,60,84],n),mix([182,175,166],[66,74,98],n));
+  [3.7,4.6].forEach(function(sy){box(12.1,sy,0,.42,.42,4.4,"#e9e4dc",mix([186,178,168],[70,78,102],n),mix([206,199,190],[90,98,122],n));box(12.1,sy,3.7,.42,.42,.35,"#d9722e","#b85a1f","#c9651f");});
+  for(k=0;k<3;k++){var dy=6.3+k*1.25;box(1.6,dy,0,6.6,.85,.95,mix([58,72,104],[30,42,74],n),mix([34,46,76],[18,28,54],n),mix([44,58,90],[24,34,62],n));
+    for(i=0;i<11;i++)poly([P(1.85+i*.58,dy+.85,.4),P(2.2+i*.58,dy+.85,.4),P(2.2+i*.58,dy+.85,.62),P(1.85+i*.58,dy+.85,.62)],(i+k+Math.floor(T*2))%7?"#7fe3d4":"#d9fff7");}
+  if(dt&&playing){if(Math.random()<.5*steam)smoke.push({a:0,s:Math.random()<.5?3.7:4.6,w:Math.random()-.5});}
+  smoke=smoke.filter(function(p){p.a+=(dt||0)/2600;return p.a<1;});smoke.forEach(function(p){var s=P(12.3+p.w*p.a*1.6,p.s+.2,4.5+p.a*3);cx.beginPath();cx.arc(s[0],s[1],U*(.22+p.a*.7),0,6.3);
+    cx.fillStyle=n>.5?"rgba(206,216,236,"+(.42*(1-p.a))+")":"rgba(120,132,156,"+(.38*(1-p.a))+")";cx.fill();});
+  var hh=Math.floor(h),lab="Day "+(Math.floor(T/24)+1)+"  ·  "+((hh%12)||12)+(hh<12?" am":" pm");cx.font="700 "+Math.max(12,U*.72)+"px Inter,system-ui,sans-serif";cx.fillStyle=n>.5?"#fff":"#14315f";cx.textBaseline="top";cx.fillText(lab,U*.7,U*.6);
+  cx.font="600 "+Math.max(10,U*.5)+"px Inter,system-ui,sans-serif";cx.fillStyle=n>.5?"#c7d6f0":"#566989";
+  var t1=P(3.2,-.3,0),t2=P(.2,5.4,0),t3=P(13.4,6.6,0),t4=P(4.9,10.4,0);cx.textAlign="center";cx.fillText("Solar",t1[0],t1[1]-U*.75);cx.textAlign="right";cx.fillText("Battery storage",t2[0]-U*.2,t2[1]-U*.6);cx.textAlign="center";cx.fillText("Legacy steam unit",t3[0],t3[1]+U*.75);cx.fillText("Data center, always on",t4[0],t4[1]+U*.75);cx.textAlign="left";
+  ph.style.left=(100*T/168)+"%";}
+function frame(ts){if(cur===0&&!document.hidden&&SW){if(!last)last=ts;var dt=Math.min(60,ts-last);last=ts;if(playing)T=(T+dt/1000*7)%168;draw(dt);}else last=0;requestAnimationFrame(frame);}
+playB.onclick=function(){playing=!playing;playB.textContent=playing?"Pause":"Play";playB.setAttribute("aria-label",playing?"Pause the animation":"Play the animation");};
+window.addEventListener("resize",function(){fit();draw(0);});
+var prog=document.getElementById("prog"),tip=document.getElementById("tip");
+document.addEventListener("pointerover",function(e){var t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.opacity=0;return;}
+  tip.textContent=t.getAttribute("data-tip");var r=t.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(window.innerWidth-250,r.left+r.width/2-60))+"px";tip.style.top=Math.max(8,r.top-38)+"px";tip.style.opacity=1;});
+document.addEventListener("focusin",function(e){var t=e.target.closest&&e.target.closest("[data-tip]");if(!t)return;tip.textContent=t.getAttribute("data-tip");var r=t.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(window.innerWidth-250,r.left+12))+"px";tip.style.top=Math.max(8,r.top-38)+"px";tip.style.opacity=1;});
+document.addEventListener("focusout",function(){tip.style.opacity=0;});
+function mark(i){if(i!==cur||!slides[i].classList.contains("enter")){slides.forEach(function(s){s.classList.remove("enter");});void slides[i].offsetWidth;slides[i].classList.add("enter");countUp(slides[i]);if(ids[i]==="duration"&&!document.getElementById("p-run").hidden)sIntro();}
+  prog.style.width=(100*(i+1)/slides.length)+"%";cur=i;count.textContent=(i+1)+" / "+slides.length;prev.disabled=i===0;next.disabled=i===slides.length-1;
+  [].forEach.call(dots.children,function(b,j){b.setAttribute("aria-current",j===i?"true":"false");b.classList.toggle("done",j<=i);});}
+function go(i,smooth){i=Math.max(0,Math.min(slides.length-1,i));deck.scrollTo({left:slides[i].offsetLeft-deck.offsetLeft,behavior:smooth&&!calm?"smooth":"auto"});mark(i);
+  try{if(location.hash!=="#"+ids[i])history.replaceState(null,"","#"+ids[i]);}catch(e){}}
+prev.onclick=function(){go(cur-1,true);}; next.onclick=function(){go(cur+1,true);};
+document.addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key==="PageDown"){go(cur+1,true);e.preventDefault();}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){go(cur-1,true);e.preventDefault();}});
+var tick;deck.addEventListener("scroll",function(){clearTimeout(tick);tick=setTimeout(function(){var i=Math.round(deck.scrollLeft/deck.clientWidth);
+  if(i!==cur){mark(i);try{history.replaceState(null,"","#"+ids[i]);}catch(e){}}},120);});
+function fromHash(){var i=ids.indexOf(location.hash.slice(1));go(i<0?0:i,false);}
+window.addEventListener("hashchange",fromHash);window.addEventListener("resize",function(){go(cur,false);});
+fromHash();
+sfit();setYr(2025,false);fit();draw(0);if(calm){playing=false;playB.style.display="none";}else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
