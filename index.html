@@ -111,7 +111,6 @@ h2{font-size:clamp(24px,2.9vw,37px);line-height:1.14;max-width:32ch}
   <div class="hero">
     <div class="hl">
       <h1>The <span class="d">Multi-Day</span> Supply <span class="h">Gap</span></h1>
-      <p class="lede">An empirical analysis of plant-level emissions data as an indicator of where, when and for how long US power markets are short of supply.</p>
       <p class="ask">When reserve margins tighten, which existing assets absorb incremental load, and what does their dispatch reveal about the supply profile the system lacks?</p>
     </div>
     <div class="hr">
@@ -368,7 +367,7 @@ h2{font-size:clamp(24px,2.9vw,37px);line-height:1.14;max-width:32ch}
 .th-list{display:flex;flex-direction:column;gap:1px}
 .th-it{position:relative;display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:10px;padding:2px 10px 2px 14px;color:var(--body);transition:background .25s}
 .th-it::before{content:"";position:absolute;left:4px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--c);transform:scaleY(0);transition:transform .25s}
-.th-it b{font:700 21px/1.1 var(--display);color:var(--ink);letter-spacing:-.01em} .th-it span{font:600 14.5px/1.25 var(--text)}
+.th-it b{font:700 21px/1.1 var(--display);color:var(--ink);letter-spacing:-.01em} .th-it span{font:500 14px/1.3 var(--text)}
 .th-it:hover{background:#f5f8fc} .th-it[aria-pressed="true"]{background:var(--t)} .th-it[aria-pressed="true"]::before{transform:scaleY(1)} .th-it[aria-pressed="true"] span{color:var(--ink)}
 .th-det{grid-column:1/-1;margin:0;min-height:2.9em;font-size:14.5px;line-height:1.45;color:var(--body);border-left:3px solid var(--dc,var(--heat));padding:1px 0 1px 14px;transition:border-color .25s}
 .th-det.sw{animation:thfade .35s ease both}
@@ -377,7 +376,7 @@ h2{font-size:clamp(24px,2.9vw,37px);line-height:1.14;max-width:32ch}
 .th-bet em{font:700 11.5px/1.3 var(--text);font-style:normal;letter-spacing:.11em;text-transform:uppercase;color:#9fe3da;display:block}
 .th-bet strong{font:700 26px/1 var(--display);color:#fff}
 .th-bet p{margin:0;font-size:13.5px;line-height:1.38;color:#eef4fb}
-.th-inv{grid-template-columns:1.62fr 1fr;gap:0;padding:11px 8px 12px 6px;align-items:start} .th-inv>div{padding:0 16px} .th-inv>div+div{border-left:1px solid rgba(255,255,255,.2)} .th-inv em{margin-bottom:4px} .th-inv p{font-size:12.75px;line-height:1.38}
+.th-inv{grid-template-columns:1.45fr 1fr;gap:0;padding:14px 10px 15px 8px;align-items:start} .th-inv>div{padding:0 18px} .th-inv>div+div{border-left:1px solid rgba(255,255,255,.2)} .th-inv em{margin-bottom:6px} .th-inv p{font-size:14.5px;line-height:1.48}
 .th-imp{grid-template-columns:auto 1.45fr 1fr 1.15fr 1fr;gap:0;padding:11px 8px 11px 20px;align-items:start}
 .th-imp>div{padding:0 14px;border-left:1px solid rgba(255,255,255,.18)} .th-imp>.th-ih{border-left:0;padding-left:0;align-self:center} .th-imp>div:not(.th-ih) em{color:#fff;opacity:.72;margin-bottom:3px}
 .th-bet svg{width:34px;height:34px;flex:none}
@@ -409,22 +408,22 @@ h2{font-size:clamp(24px,2.9vw,37px);line-height:1.14;max-width:32ch}
   </div>
   <div class="th-ev">
     <div class="th-col" style="--c:var(--heat);--t:var(--t-heat)"><h3>Empirical evidence · 2021–2025</h3><div class="th-list">
-        <button type="button" class="th-it" data-c="heat" aria-pressed="true" data-d="California high-emitting summer gas fell 52%; Texas steam output rose 12% in summer and 192% in winter."><b>+192%</b><span>Off-peak migration</span></button>
-        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Under idealized assumptions, 100-hour storage displaces 37% of Pennsylvania&#x27;s 2025 steam output (58% in Texas); 74%–85% requires 300 hours."><b>37%</b><span>100-hour coverage</span></button>
-        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Five plants account for 88% of PJM&#x27;s high-emitting gas growth (eastern PJM +59%; western PJM −32%)."><b>88%</b><span>Concentrated in a few plants</span></button>
+        <button type="button" class="th-it" data-c="heat" aria-pressed="true" data-d="California high-emitting summer gas fell 52%; Texas steam output rose 12% in summer and 192% in winter."><b>+192%</b><span>Rise in Texas winter steam output</span></button>
+        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Under idealized assumptions, 100-hour storage displaces 37% of Pennsylvania&#x27;s 2025 steam output (58% in Texas); 74%–85% requires 300 hours."><b>37%</b><span>Pennsylvania steam output covered by 100-hour storage</span></button>
+        <button type="button" class="th-it" data-c="heat" aria-pressed="false" data-d="Five plants account for 88% of PJM&#x27;s high-emitting gas growth (eastern PJM +59%; western PJM −32%)."><b>88%</b><span>Share of PJM growth from just five plants</span></button>
       </div></div>
     <div class="th-col" style="--c:var(--sky);--t:var(--t-sky)"><h3>Market validation · late 2026</h3><div class="th-list">
-        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="PJM&#x27;s 2028/29 auction cleared at the $325/MW-day cap for a third consecutive cycle, falling 6,831 MW short; PJM estimates uncapped clearing prices over 70% higher."><b>$325</b><span>Structural scarcity</span></button>
-        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Talen Energy (Martins Creek, Brunner Island) operated its intermediate fleet at a 52% capacity factor in Q3 2026 (up from 36%) and monetized $1.5 billion in future PJM capacity revenues for share repurchases."><b>52%</b><span>Rising returns for legacy plants</span></button>
-        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Form Energy raised $750 million in equity and a $270 million credit facility in Q3 2026; its 100-hour systems are contracted by Xcel Energy for a Google data center and by Crusoe, with deliveries scheduled from 2027. By my estimate, 100 hours covers 37% of Pennsylvania&#x27;s 2025 steam output."><b>$1.02B</b><span>Contracted multi-day demand</span></button>
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="PJM&#x27;s 2028/29 auction cleared at the $325/MW-day cap for a third consecutive cycle, falling 6,831 MW short; PJM estimates uncapped clearing prices over 70% higher."><b>$325</b><span>PJM capacity price per MW-day, capped for a third year</span></button>
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Talen Energy (Martins Creek, Brunner Island) operated its intermediate fleet at a 52% capacity factor in Q3 2026 (up from 36%) and monetized $1.5 billion in future PJM capacity revenues for share repurchases."><b>52%</b><span>Utilization of Talen's legacy fleet, up from 36%</span></button>
+        <button type="button" class="th-it" data-c="sky" aria-pressed="false" data-d="Form Energy raised $750 million in equity and a $270 million credit facility in Q3 2026; its 100-hour systems are contracted by Xcel Energy for a Google data center and by Crusoe, with deliveries scheduled from 2027. By my estimate, 100 hours covers 37% of Pennsylvania&#x27;s 2025 steam output."><b>$1.02B</b><span>Raised by Form Energy for 100-hour batteries</span></button>
       </div></div>
     <p class="th-det" id="thdet" aria-live="polite">California high-emitting summer gas fell 52%; Texas steam output rose 12% in summer and 192% in winter.</p>
   </div>
   <div class="th-bet th-inv">
-    <div><em>Investment thesis</em><p>US grid scarcity is shifting from 4-hour summer peaks toward multi-day winter, spring and autumn deficits in constrained zones such as eastern PJM. Across PJM and ERCOT, 21 legacy steam plants (23.9 TWh, 17.7 Mt CO2e a year) absorb tight supply, while PJM's capacity auction cleared at its $325/MW-day cap and 6,831 MW short. With 4-hour storage accredited at 59% of nameplate capacity in PJM, and 100-hour systems leaving most of Pennsylvania's steam output unaddressed by my estimate, durable value requires clean firm power or firm-backed supply running past 100 hours.</p></div>
-    <div><em>Capital allocation</em><p>Capital should therefore prioritize constrained-zone deliverability, through surplus interconnection, co-location or grid-enhancing technologies, and underwrite winter, spring and autumn scarcity rather than summer peak arbitrage already compressed by short-duration batteries and market reforms.</p></div>
+    <div><em>Investment thesis</em><p>Scarcity in PJM and ERCOT is shifting from short summer peaks to multi-day needs in winter, spring and autumn. Twenty-one legacy steam plants fill that gap today (23.9 TWh, 17.7 Mt CO2e a year). Lasting value sits with clean supply that can run for days.</p></div>
+    <div><em>Capital allocation</em><p>Favor companies that can deliver power inside constrained zones such as eastern PJM, and that earn in winter, spring and autumn, not only at summer peaks.</p></div>
   </div>
-  <div class="src">The investment thesis and capital allocation view are inferences from the preceding evidence, not direct dataset findings. Falsification criterion: declining non-summer output from Texas steam units once ERCOT's battery fleet exceeds 20 GW. Methodological limits: storage estimates assume full charge at every start-up and exclude recharging; Texas's ~2-day mean run falls within multi-day storage design limits; steam units may remain online overnight at reduced load due to thermal restart constraints, which can overstate energy need. A partial test on nine PJM steam units (June–September) shows night output at 60% of daytime output in 2025, up from 9% in 2021 and reaching 83% in 2026; unit-level minimum-load data were not tested. Scale figures are Climate TRACE totals for the 21 gas-fired steam plants in PJM and ERCOT. Sources: Climate TRACE (2021–2025); EPA hourly records; PJM 2028/2029 Base Residual Auction Report (July 2026); PJM ELCC Class Ratings for the 2028/2029 auction (4-hour storage, 59%); Talen Energy Q3 2026 results; Form Energy, Google and Crusoe announcements (2026).</div>
+  <div class="src">The investment thesis and capital allocation view are inferences from the preceding evidence, not direct dataset findings. Falsification criterion: declining non-summer output from Texas steam units once ERCOT's battery fleet exceeds 20 GW. Methodological limits: storage estimates assume full charge at every start-up and exclude recharging; Texas's ~2-day mean run falls within multi-day storage design limits; steam units may remain online overnight at reduced load due to thermal restart constraints, which can overstate energy need. A partial test on nine PJM steam units (June–September) shows night output at 60% of daytime output in 2025, up from 9% in 2021 and reaching 83% in 2026; unit-level minimum-load data were not tested. Scale figures are Climate TRACE totals for the 21 gas-fired steam plants in PJM and ERCOT. Sources: Climate TRACE (2021–2025); EPA hourly records; PJM 2028/2029 Base Residual Auction Report (July 2026); Talen Energy Q3 2026 results; Form Energy, Google and Crusoe announcements (2026).</div>
 </div>
 </section>
 
